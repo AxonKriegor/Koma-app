@@ -13,7 +13,19 @@ public static class PipeNames
     private static readonly Lazy<SecurityIdentifier> UserSid = new(() =>
         WindowsIdentity.GetCurrent().User ?? throw new InvalidOperationException("No se pudo leer el SID del usuario actual."));
 
+    // Dueño del pipe: el dueño por omisión del token, que es lo que compara el cliente con PipeOptions.CurrentUserOnly.
+    // Suele ser el usuario; con Koma «como administrador» (o en un servidor de compilación, que corre elevado) es el
+    // grupo Administradores, y si el pipe llevara al usuario como dueño el cliente lo rechazaría.
+    private static readonly Lazy<SecurityIdentifier> OwnerSid = new(() =>
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        return identity.Owner ?? UserSid.Value;
+    });
+
     public static string CurrentUserSid => UserSid.Value.Value;
+
+    /// <summary>El dueño que llevan los pipes de Koma (ver <see cref="CurrentUserOnly"/>).</summary>
+    public static SecurityIdentifier PipeOwner => OwnerSid.Value;
 
     public static string ForModule(string moduleId) => $"Koma.{CurrentUserSid}.{moduleId}";
 
@@ -24,7 +36,7 @@ public static class PipeNames
     public static PipeSecurity CurrentUserOnly()
     {
         var security = new PipeSecurity();
-        security.SetOwner(UserSid.Value);
+        security.SetOwner(OwnerSid.Value);
         security.AddAccessRule(new PipeAccessRule(UserSid.Value, PipeAccessRights.FullControl, AccessControlType.Allow));
         security.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.NetworkSid, null),
             PipeAccessRights.FullControl, AccessControlType.Deny));
