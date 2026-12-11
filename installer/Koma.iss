@@ -23,6 +23,8 @@
 #ifndef SelfSigned
   #define SelfSigned "0"
 #endif
+; Sin Koma-menu.msix en dist\ (compilación sin certificado para el paquete) no se ofrece el menú de Windows 11.
+#define HasMenu FileExists(AddBackslash(SourcePath) + "..\dist\Koma-menu.msix")
 
 #define AppName "Koma"
 ; Nombre con el japonés (コマ) para las pantallas del instalador; los accesos directos se llaman solo «Koma».
@@ -92,10 +94,12 @@ Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 [Tasks]
 Name: "desktopicon"; Description: "Crear un acceso directo en el escritorio"; Flags: unchecked
 Name: "associate"; Description: "Abrir los cómics .cbz, .cbr, .cb7 y .cbt con el lector de Koma"
+#if HasMenu
 #if SelfSigned == "1"
 Name: "win11menu"; Description: "Menú de Windows 11: «Koma» en el clic derecho principal (pide permiso de administrador una vez, para confiar en el certificado de Koma)"
 #else
 Name: "win11menu"; Description: "Menú de Windows 11: «Koma» en el clic derecho principal"
+#endif
 #endif
 Name: "contextmenu"; Description: "Menú clásico (en «Mostrar más opciones»; también sirve en Windows 10)"
 Name: "firewall"; Description: "Permitir «Compartir» (lector desde el móvil, puerto {#SharePort}) solo en redes privadas (pide permiso de administrador)"; Flags: unchecked
@@ -191,6 +195,16 @@ begin
   Result := (SelfSigned = 1) and not CertTrusted();
 end;
 
+// ¿Eligió el menú de Windows 11? (Solo existe la opción si el paquete viene en dist\.)
+function WinMenuSelected(): Boolean;
+begin
+#if HasMenu
+  Result := WizardIsTaskSelected('win11menu');
+#else
+  Result := False;
+#endif
+end;
+
 function FirewallRuleExists(): Boolean;
 begin
   Result := Setup('firewall-exists');
@@ -281,7 +295,7 @@ begin
 
   // 1) Lo que pide administrador, junto.
   Elevated := '';
-  if WizardIsTaskSelected('win11menu') and NeedsCertTrust() then
+  if WinMenuSelected() and NeedsCertTrust() then
     Elevated := 'trust-cert "' + App + '\Koma.cer"';
   if WizardIsTaskSelected('firewall') and not FirewallRuleExists() then
     Elevated := Elevated + ' firewall-add {#SharePort} "' + App + '\{#AppExe}"';
@@ -296,7 +310,7 @@ begin
            'Windows lo preguntará la primera vez que enciendas Compartir.', mbInformation, MB_OK);
 
   // 2) El menú de Windows 11: el paquete sparse, con la carpeta de instalación como ubicación externa.
-  if WizardIsTaskSelected('win11menu') then
+  if WinMenuSelected() then
   begin
     WizardForm.StatusLabel.Caption := 'Registrando el menú de Windows 11…';
     MenuOk := not NeedsCertTrust() and Setup('menu-add "' + App + '\Koma-menu.msix" "' + App + '"');

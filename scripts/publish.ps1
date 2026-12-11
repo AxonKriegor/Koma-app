@@ -7,6 +7,15 @@
     scripts\publish.ps1 -NoInstaller   solo dist\ (publicado, firmado y verificado)
     scripts\publish.ps1 -SelfSigned    con el certificado propio CN=Koma (pruebas en este equipo; Smart App Control lo bloquea)
 
+  Compilación en GitHub Actions (.github\workflows\compilar.yml del repositorio público), donde firma SignPath:
+    scripts\publish.ps1 -Unsigned -NoInstaller [-MsixPublisher <sujeto>]
+                                       dist\ sin firmar; con -MsixPublisher también Koma-menu.msix (sin firmar) con ese
+                                       editor, que tiene que ser exactamente el sujeto del certificado que lo firmará
+    scripts\publish.ps1 -Unsigned -UseDist
+                                       el instalador (sin firmar) desde el dist\ que ya está, con los archivos firmados
+    scripts\publish.ps1 -NotesFile <archivo>
+                                       solo escribe las notas de la versión (la sección del CHANGELOG) en ese archivo
+
   Certificado (paso 2):
     - Certum (Open Source Code Signing en la nube, SimplySign): la clave está en la nube de Certum. Con SimplySign Desktop
       abierto y la sesión iniciada (el código de la app SimplySign del celular), el certificado aparece en
@@ -18,11 +27,11 @@
     que el certificado venza.
 
   Pasos:
-    1. Publica src\Koma.App autocontenido win-x64 con ReadyToRun en dist\ (sin .pdb).
+    1. Publica src\Koma.App autocontenido win-x64 en dist\ (sin .pdb). ReadyToRun solo compila el código propio: las DLL
+       de paquetes NuGet van tal cual, con la firma de su autor (Koma.App.csproj, KomaReadyToRunSoloPropio).
     2. Elige el certificado (arriba).
-    3. Firma Koma.exe y las DLL propias y, con Certum, también todo .exe/.dll de dist\ que no traiga firma (ReadyToRun le
-       quita la suya a varias DLL de terceros, y Smart App Control bloquea cualquier archivo sin firma reconocida).
-       Lo que ya viene firmado por su autor (.NET, VideoLAN…) no se toca.
+    3. Firma Koma.exe y las DLL propias y, con Certum, también las .exe/.dll de terceros que su autor publica sin firma
+       (Smart App Control bloquea cualquier archivo sin firma reconocida). Lo que ya viene firmado no se toca.
     4. Arma Koma-menu.msix (paquete sparse del menú de Windows 11, installer\sparse) con la versión de Directory.Build.props,
        el editor del certificado y los logos de src\Koma.UI\Assets\Logo\png, y lo firma.
     5. Verifica las firmas y prueba el exe publicado con --selftest.
@@ -44,7 +53,11 @@ param(
     [switch]$Release,
     [string]$CertThumbprint = $env:KOMA_CERT_SHA1,
     [string]$TimestampUrl = 'http://time.certum.pl',
-    [string]$ReleaseRepo = 'AxonKriegor/Koma-releases'
+    [string]$ReleaseRepo = 'AxonKriegor/Koma-releases',
+    [switch]$Unsigned,
+    [switch]$UseDist,
+    [string]$MsixPublisher,
+    [string]$NotesFile
 )
 
 $ErrorActionPreference = 'Stop'
@@ -58,6 +71,10 @@ function Step([string]$text) { Write-Host "`n== $text" -ForegroundColor Cyan }
 
 if ($Release -and $NoInstaller) { throw '-Release necesita el instalador: quita -NoInstaller.' }
 if ($Release -and $SelfSigned) { throw '-Release no se puede con -SelfSigned: lo que se reparte va firmado con Certum.' }
+if ($Unsigned -and ($Release -or $SelfSigned -or $PSBoundParameters.ContainsKey('CertThumbprint'))) {
+    throw '-Unsigned no firma nada: no va con -Release, -SelfSigned ni -CertThumbprint.'
+}
+if ($UseDist -and -not $Unsigned) { throw '-UseDist es para la compilación de GitHub Actions: va con -Unsigned.' }
 
 # ---- Versión: solo sale de Directory.Build.props (así no hay instaladores 0.0.0) ----
 [xml]$props = Get-Content (Join-Path $root 'Directory.Build.props') -Raw -Encoding UTF8
@@ -84,22 +101,34 @@ function Get-ReleaseNotes {
     }
     return ($out -join "`n").Trim()
 }
+if ($NotesFile) {
+    [IO.File]::WriteAllText($NotesFile, (Get-ReleaseNotes) + "`n", (New-Object Text.UTF8Encoding($false)))
+    Write-Host "Notas de $version en $NotesFile"
+    return
+}
 if ($Release) { $notes = Get-ReleaseNotes }
 
 # ---- Herramientas ----
 $dotnet = Join-Path $env:ProgramFiles 'dotnet\dotnet.exe'
 if (-not (Test-Path $dotnet)) { $dotnet = 'dotnet' }
+# signtool y makeappx: del paquete NuGet Microsoft.Windows.SDK.BuildTools o, si no está, del Windows SDK instalado.
 $sdkTools = Join-Path $env:USERPROFILE '.nuget\packages\microsoft.windows.sdk.buildtools'
 $toolsDir = Join-Path $sdkTools '10.0.26100.1742\bin\10.0.26100.0\x64'
 if (-not (Test-Path (Join-Path $toolsDir 'signtool.exe'))) {
-    $found = Get-ChildItem $sdkTools -Recurse -Filter signtool.exe -ErrorAction SilentlyContinue | Where-Object FullName -match '\\x64\\' | Select-Object -First 1
-    if (-not $found) { throw "No encuentro signtool.exe (paquete NuGet Microsoft.Windows.SDK.BuildTools 10.0.26100.1742 en $sdkTools)." }
-    $toolsDir = $found.DirectoryName
+    $kits = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+    $found = @(Get-ChildItem $sdkTools, $kits -Recurse -Filter makeappx.exe -ErrorAction SilentlyContinue |
+        Where-Object { $_.FullName -match '\\x64\\' -and (Test-Path (Join-Path $_.DirectoryName 'signtool.exe')) } |
+        Sort-Object FullName -Descending) | Select-Object -First 1
+    if ($found) { $toolsDir = $found.DirectoryName }
+    elseif (-not $Unsigned -or $MsixPublisher) {
+        throw "No encuentro signtool.exe ni makeappx.exe (paquete NuGet Microsoft.Windows.SDK.BuildTools en $sdkTools, o el Windows SDK)."
+    }
 }
 $signtool = Join-Path $toolsDir 'signtool.exe'
 $makeappx = Join-Path $toolsDir 'makeappx.exe'
 $iscc = Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe'
-if (-not $NoInstaller -and -not (Test-Path $iscc)) { throw "No encuentro Inno Setup 6 en $iscc." }
+if (-not (Test-Path $iscc)) { $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe' }
+if (-not $NoInstaller -and -not (Test-Path $iscc)) { throw 'No encuentro Inno Setup 6 (ni en Programs del usuario ni en Program Files).' }
 
 # ---- 2 (antes de compilar, para fallar rápido). Certificado ----
 function Test-CodeSigning($c) {
@@ -108,7 +137,7 @@ function Test-CodeSigning($c) {
 }
 $ownSubject = 'CN=Koma'
 $cert = $null
-if (-not $SelfSigned) {
+if (-not $SelfSigned -and -not $Unsigned) {
     if ($CertThumbprint) {
         $wanted = ($CertThumbprint -replace '[^0-9A-Fa-f]', '').ToUpperInvariant()
         $cert = Get-ChildItem Cert:\CurrentUser\My | Where-Object { $_.Thumbprint -eq $wanted } | Select-Object -First 1
@@ -127,7 +156,7 @@ if (-not $SelfSigned) {
     }
 }
 $commercial = $null -ne $cert
-if (-not $commercial) {
+if (-not $commercial -and -not $Unsigned) {
     if ($Release) { throw 'No hay un certificado de Certum conectado. Abre SimplySign Desktop, inicia sesión y vuelve a ejecutar.' }
     if (-not $SelfSigned) {
         Write-Host 'Sin certificado de Certum conectado: se firma con el certificado propio CN=Koma.' -ForegroundColor Yellow
@@ -143,22 +172,31 @@ if (-not $commercial) {
             -TextExtension @("2.5.29.37={text}$codeSigningOid", '2.5.29.19={text}')
     }
 }
-$thumb = $cert.Thumbprint
+$thumb = if ($cert) { $cert.Thumbprint } else { $null }
 
 # ---- 1. Publicar ----
-Step '1/6 Publicando Koma.App (autocontenido win-x64, ReadyToRun)'
-if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
-& $dotnet publish (Join-Path $root 'src\Koma.App\Koma.App.csproj') -c Release -r win-x64 --self-contained true `
-    -p:PublishReadyToRun=true -o $dist --nologo -v q
-if ($LASTEXITCODE -ne 0) { throw 'Falló dotnet publish.' }
-Get-ChildItem $dist -Filter *.pdb -Recurse | Remove-Item -Force
+if ($UseDist) {
+    Step '1/6 dist\ ya publicado (-UseDist)'
+    if (-not (Test-Path (Join-Path $dist 'Koma.exe'))) { throw 'Con -UseDist tiene que existir dist\Koma.exe.' }
+}
+else {
+    Step '1/6 Publicando Koma.App (autocontenido win-x64, ReadyToRun)'
+    if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
+    & $dotnet publish (Join-Path $root 'src\Koma.App\Koma.App.csproj') -c Release -r win-x64 --self-contained true `
+        -p:PublishReadyToRun=true -o $dist --nologo -v q
+    if ($LASTEXITCODE -ne 0) { throw 'Falló dotnet publish.' }
+    Get-ChildItem $dist -Filter *.pdb -Recurse | Remove-Item -Force
+}
 if (-not (Test-Path (Join-Path $dist 'Koma.exe'))) { throw 'dotnet publish no dejó Koma.exe en dist\.' }
 # El reproductor de Series (D-17) necesita los nativos de libvlc (VideoLAN.LibVLC.Windows, solo x64). Vienen firmados por
 # VideoLAN y no se tocan; el instalador los copia con el resto de dist\ (recursesubdirs).
 if (-not (Test-Path (Join-Path $dist 'libvlc\win-x64\libvlc.dll'))) { throw 'dotnet publish no dejó libvlc\win-x64 en dist\.' }
 
 Step '2/6 Certificado'
-if ($commercial) {
+if ($Unsigned) {
+    Write-Host 'Sin firmar (-Unsigned): la firma la pone SignPath después.'
+}
+elseif ($commercial) {
     Write-Host "Certum: $($cert.Subject)"
 }
 else {
@@ -166,7 +204,7 @@ else {
     # La parte pública, para que el instalador la agregue a TrustedPeople (menú de Windows 11).
     Export-Certificate -Cert $cert -FilePath (Join-Path $dist 'Koma.cer') -Type CERT | Out-Null
 }
-Write-Host "Huella $thumb, vence $($cert.NotAfter.ToString('dd-MM-yyyy'))"
+if ($cert) { Write-Host "Huella $thumb, vence $($cert.NotAfter.ToString('dd-MM-yyyy'))" }
 
 # La orden de signtool, también para Inno Setup. Con Certum, con sello de tiempo.
 $signArgs = @('sign', '/fd', 'SHA256', '/sha1', $thumb, '/s', 'My', '/d', 'Koma')
@@ -191,7 +229,11 @@ Step '3/6 Firmando'
 $own = @(Get-ChildItem $dist -File | Where-Object { $_.Name -eq 'Koma.exe' -or $_.Name -eq 'Koma.dll' -or $_.Name -like 'Koma.*.dll' } | Sort-Object Name)
 if ($own.Count -lt 2) { throw 'No encontré los binarios propios en dist\.' }
 $toSign = @($own | ForEach-Object FullName)
-if ($commercial) {
+if ($Unsigned) {
+    Write-Host "Sin firmar: $($own.Count) binarios propios (Koma*.exe, Koma*.dll) para SignPath."
+    $toSign = @()
+}
+elseif ($commercial) {
     Write-Host 'Buscando archivos sin firma…'
     $unsigned = @(Get-ChildItem $dist -Recurse -File -Include *.exe, *.dll |
         Where-Object { $toSign -notcontains $_.FullName -and (Get-AuthenticodeSignature $_.FullName).Status -eq 'NotSigned' } |
@@ -199,11 +241,18 @@ if ($commercial) {
     Write-Host "$($unsigned.Count) de terceros sin firma (se firman con el certificado de Koma)."
     $toSign += $unsigned
 }
-Sign $toSign
-Write-Host "$($toSign.Count) archivos firmados."
+if ($toSign.Count -gt 0) {
+    Sign $toSign
+    Write-Host "$($toSign.Count) archivos firmados."
+}
 
 # ---- 4. Paquete del menú de Windows 11 ----
 Step '4/6 Koma-menu.msix (menú de Windows 11)'
+$msix = Join-Path $dist 'Koma-menu.msix'
+$publisher = if ($Unsigned) { $MsixPublisher } else { $cert.Subject }
+if ($UseDist) { Write-Host 'El de dist\ (-UseDist).' }
+elseif (-not $publisher) { Write-Host 'Sin -MsixPublisher: no se arma (el instalador no ofrecerá la opción del menú de Windows 11).' -ForegroundColor Yellow }
+else {
 $stage = Join-Path ([IO.Path]::GetTempPath()) ('koma-sparse-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
 New-Item -ItemType Directory -Force (Join-Path $stage 'Assets') | Out-Null
 try {
@@ -212,7 +261,7 @@ try {
     if ($manifest -notmatch 'Publisher="CN=Koma"') { throw 'La plantilla installer\sparse\AppxManifest.xml tiene que llevar Publisher="CN=Koma".' }
     $manifest = $manifest -replace 'Version="0\.0\.0\.0"', "Version=""$version.0"""
     # El editor del paquete tiene que ser exactamente el sujeto del certificado con que se firma.
-    $manifest = $manifest.Replace('Publisher="CN=Koma"', 'Publisher="' + [Security.SecurityElement]::Escape($cert.Subject) + '"')
+    $manifest = $manifest.Replace('Publisher="CN=Koma"', 'Publisher="' + [Security.SecurityElement]::Escape($publisher) + '"')
     [IO.File]::WriteAllText((Join-Path $stage 'AppxManifest.xml'), $manifest, (New-Object Text.UTF8Encoding($false)))
 
     # Logos obligatorios del paquete, a su tamaño exacto, desde el símbolo M2 (D-14).
@@ -234,20 +283,28 @@ try {
     Save-Logo 'koma-64.png' 'StoreLogo.png' 50
     Save-Logo 'koma-256.png' 'Square150x150Logo.png' 150
 
-    $msix = Join-Path $dist 'Koma-menu.msix'
     & $makeappx pack /d $stage /p $msix /nv /o | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'makeappx no pudo armar Koma-menu.msix.' }
-    Sign @($msix)
-    Write-Host "Koma-menu.msix $version.0 firmado."
+    if ($Unsigned) { Write-Host "Koma-menu.msix $version.0 sin firmar (editor: $publisher)." }
+    else {
+        Sign @($msix)
+        Write-Host "Koma-menu.msix $version.0 firmado."
+    }
 }
 finally {
     Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
+}
 }
 
 # ---- 5. Verificar ----
 Step '5/6 Verificando firmas y arranque'
 $bad = @()
-if ($commercial) {
+if ($Unsigned) {
+    # Lo propio, firmado por SignPath (-UseDist) o todavía sin firmar; lo de terceros no se toca.
+    $signed = @($own | Where-Object { (Get-AuthenticodeSignature $_.FullName).Status -eq 'Valid' })
+    Write-Host "  $($signed.Count) de $($own.Count) binarios propios con firma válida."
+}
+elseif ($commercial) {
     # Todo .exe, .dll y .msix de dist\ con una firma que Windows acepte (la de Koma o la de su autor).
     $all = @(Get-ChildItem $dist -Recurse -File -Include *.exe, *.dll, *.msix)
     foreach ($file in $all) {
@@ -306,15 +363,20 @@ if ($NoInstaller) {
 Step '6/6 Instalador (Inno Setup 6)'
 # Inno Setup firma el instalador y el desinstalador con la misma orden ($f: el archivo; $q: comillas).
 $signCommand = '$q' + $signtool + '$q ' + (($signArgs | ForEach-Object { if ($_ -match '\s') { '$q' + $_ + '$q' } else { $_ } }) -join ' ') + ' $f'
-$isccArgs = @('/Q', "/DAppVersion=$version", "/DCertThumbprint=$thumb", '/DSignInstaller=1', "/Skomasign=$signCommand")
-if (-not $commercial) { $isccArgs += '/DSelfSigned=1' }
+if ($Unsigned) { $isccArgs = @('/Q', "/DAppVersion=$version") }
+else {
+    $isccArgs = @('/Q', "/DAppVersion=$version", "/DCertThumbprint=$thumb", '/DSignInstaller=1', "/Skomasign=$signCommand")
+    if (-not $commercial) { $isccArgs += '/DSelfSigned=1' }
+}
 & $iscc @isccArgs (Join-Path $installer 'Koma.iss')
 if ($LASTEXITCODE -ne 0) { throw 'Inno Setup no pudo compilar installer\Koma.iss.' }
 $setup = Join-Path $installer "Output\Koma-$version-setup.exe"
 if (-not (Test-Path $setup)) { throw "No apareció $setup." }
-$sig = Get-AuthenticodeSignature $setup
-$signedByUs = $sig.SignerCertificate -and $sig.SignerCertificate.Thumbprint -eq $thumb
-if (-not $signedByUs -or ($commercial -and $sig.Status -ne 'Valid')) { throw "El instalador quedó mal firmado ($($sig.Status))." }
+if (-not $Unsigned) {
+    $sig = Get-AuthenticodeSignature $setup
+    $signedByUs = $sig.SignerCertificate -and $sig.SignerCertificate.Thumbprint -eq $thumb
+    if (-not $signedByUs -or ($commercial -and $sig.Status -ne 'Valid')) { throw "El instalador quedó mal firmado ($($sig.Status))." }
+}
 $size = (Get-Item $setup).Length / 1MB
 Write-Host ("`nInstalador: {0} ({1:N1} MB)" -f $setup, $size) -ForegroundColor Green
 

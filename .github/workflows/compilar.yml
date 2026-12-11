@@ -1,0 +1,141 @@
+# Compila Koma desde este repositorio en un servidor de GitHub (windows-latest). Con SignPath configurado
+# (variable SIGNPATH_ORGANIZATION_ID), firma los binarios propios y el instalador —cada firma se aprueba a mano en
+# SignPath— y, si se lanzó con una etiqueta vX.Y.Z, deja la versión como borrador en Koma-releases.
+#
+# Variables del repositorio (Settings › Secrets and variables › Actions › Variables):
+#   SIGNPATH_ORGANIZATION_ID  id de la organización en SignPath
+#   KOMA_MSIX_PUBLISHER       sujeto exacto del certificado (editor del paquete del menú de Windows 11)
+# Secretos:
+#   SIGNPATH_API_TOKEN        clave del usuario de CI en SignPath
+#   KOMA_RELEASES_TOKEN       clave de GitHub con permiso «Contents: write» solo sobre Koma-releases
+#
+# Sin SignPath, el resultado es un instalador sin firmar (artefacto «Koma-instalador»).
+name: Compilar
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  compilar:
+    runs-on: windows-latest
+    timeout-minutes: 150
+    env:
+      FIRMAR: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: La etiqueta coincide con la versión
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          [xml]$props = Get-Content Directory.Build.props -Raw -Encoding UTF8
+          $version = @($props.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ })[0]
+          if ("v$version" -ne '${{ github.ref_name }}') { throw "La etiqueta ${{ github.ref_name }} no coincide con la versión $version." }
+
+      - name: Inno Setup 6
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+
+      - name: Publicar (sin firmar)
+        run: .\scripts\publish.ps1 -Unsigned -NoInstaller -MsixPublisher '${{ vars.KOMA_MSIX_PUBLISHER }}'
+
+      # ---- Firma de lo propio: Koma*.exe, Koma*.dll y Koma-menu.msix ----
+      - name: Reunir los binarios propios
+        if: env.FIRMAR == 'true'
+        run: |
+          New-Item -ItemType Directory firmar | Out-Null
+          Get-ChildItem dist -File |
+            Where-Object { $_.Name -like 'Koma*.exe' -or $_.Name -like 'Koma*.dll' -or $_.Name -eq 'Koma-menu.msix' } |
+            Copy-Item -Destination firmar
+
+      - name: Subir los binarios sin firmar
+        id: binarios
+        if: env.FIRMAR == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: binarios-sin-firmar
+          path: firmar/
+
+      - name: Firmar los binarios (SignPath)
+        if: env.FIRMAR == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: Koma
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: binarios
+          github-artifact-id: ${{ steps.binarios.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: firmado
+
+      - name: Poner lo firmado en dist
+        if: env.FIRMAR == 'true'
+        run: Copy-Item firmado\* dist -Force
+
+      # ---- Instalador ----
+      - name: Instalador
+        run: .\scripts\publish.ps1 -Unsigned -UseDist
+
+      - name: Subir el instalador sin firmar
+        id: instalador
+        if: env.FIRMAR == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: instalador-sin-firmar
+          path: installer/Output/*.exe
+
+      - name: Firmar el instalador (SignPath)
+        if: env.FIRMAR == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: Koma
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: instalador
+          github-artifact-id: ${{ steps.instalador.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: instalador-firmado
+
+      - name: Comprobar las firmas
+        if: env.FIRMAR == 'true'
+        run: |
+          $files = @(Get-ChildItem instalador-firmado -Filter *.exe) + @(Get-ChildItem dist -File |
+            Where-Object { $_.Name -like 'Koma*.exe' -or $_.Name -like 'Koma*.dll' -or $_.Name -eq 'Koma-menu.msix' })
+          $bad = @($files | Where-Object { (Get-AuthenticodeSignature $_.FullName).Status -ne 'Valid' })
+          $bad | ForEach-Object { Write-Host "Sin firma válida: $($_.Name)" }
+          if ($bad.Count -gt 0) { exit 1 }
+          Write-Host "$($files.Count) archivos con firma válida."
+
+      - name: Guardar el instalador
+        uses: actions/upload-artifact@v4
+        with:
+          name: Koma-instalador
+          path: ${{ env.FIRMAR == 'true' && 'instalador-firmado/*.exe' || 'installer/Output/*.exe' }}
+
+      # ---- Versión (borrador: se revisa y se publica a mano en Koma-releases) ----
+      - name: Borrador de la versión en Koma-releases
+        if: env.FIRMAR == 'true' && startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.KOMA_RELEASES_TOKEN }}
+        run: |
+          $version = '${{ github.ref_name }}'.TrimStart('v')
+          .\scripts\publish.ps1 -NotesFile notas.md
+          gh release create "v$version" "instalador-firmado\Koma-$version-setup.exe" --repo AxonKriegor/Koma-releases `
+            --title "Koma $version" --notes-file notas.md --draft
+          if ($LASTEXITCODE -ne 0) { exit 1 }

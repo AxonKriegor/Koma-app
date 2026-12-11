@@ -13,6 +13,9 @@ un grupo de mejoras y cada parche solo arregla errores. El plan hasta la 1.0 est
   autor que la copia de Koma instalada.
 - El desinstalador también va firmado, y con un certificado reconocido el menú de Windows 11 ya no pide permiso de
   administrador.
+- Las bibliotecas de terceros se reparten tal cual las publica su autor, con su firma (antes la perdían al compilar).
+- Koma es software libre (licencia MIT): el código está en Koma-app, y Acerca de enlaza al código, la licencia y los
+  avisos de terceros.
 
 ## [0.15.0] — 07-11-2026
 
