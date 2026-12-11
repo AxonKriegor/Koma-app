@@ -349,7 +349,12 @@ if ($bad.Count -gt 0) { throw "Firma incorrecta en: $($bad -join ', ')" }
 
 $selftestDir = Join-Path ([IO.Path]::GetTempPath()) ('koma-selftest-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
 $p = Start-Process -FilePath (Join-Path $dist 'Koma.exe') -ArgumentList @('--selftest', '--data-dir', "`"$selftestDir`"") -Wait -PassThru -WindowStyle Hidden
-if ($p.ExitCode -ne 0) { throw "Koma.exe --selftest terminó con $($p.ExitCode) (registro en $selftestDir\Logs)." }
+if ($p.ExitCode -ne 0) {
+    Get-ChildItem (Join-Path $selftestDir 'Logs') -File -ErrorAction SilentlyContinue | ForEach-Object {
+        Write-Host "---- $($_.Name)" -ForegroundColor Yellow
+        Get-Content $_.FullName -Encoding UTF8 -Tail 60 | Write-Host
+    }
+    throw "Koma.exe --selftest terminó con $($p.ExitCode) (registro en $selftestDir\Logs)." }
 Write-Host '  --selftest = 0' -ForegroundColor Green
 # El selftest arranca libvlc y deja su índice de complementos: sin él, la primera reproducción de cada sesión tarda mucho.
 if (-not (Test-Path (Join-Path $dist 'libvlc\win-x64\plugins\plugins.dat'))) { throw 'Falta libvlc\win-x64\plugins\plugins.dat en dist\ (lo crea --selftest).' }
@@ -390,7 +395,11 @@ Step "7/7 Versión v$version en github.com/$ReleaseRepo"
 $token = $env:GITHUB_TOKEN
 if (-not $token) {
     # La que Git ya guardó al subir el código (Administrador de credenciales de Windows).
-    $answer = "protocol=https`nhost=github.com`n`n" | & git credential fill 2>$null
+    # Por un archivo: con «|», Windows PowerShell le antepone una marca BOM y git no reconoce «protocol».
+    $query = [IO.Path]::GetTempFileName()
+    [IO.File]::WriteAllText($query, "protocol=https`nhost=github.com`n`n")
+    $answer = cmd /c "git credential fill < `"$query`" 2>nul"
+    Remove-Item $query -Force
     $token = ($answer | Where-Object { $_ -like 'password=*' } | Select-Object -First 1) -replace '^password=', ''
 }
 if (-not $token) { throw 'No hay una clave de GitHub: sube algo con git una vez (te pedirá iniciar sesión) o define GITHUB_TOKEN.' }
