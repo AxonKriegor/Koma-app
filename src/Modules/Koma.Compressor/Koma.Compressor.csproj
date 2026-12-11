@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Módulo Compresor: tubería de CBZ en su propio proceso (Koma.exe con module compressor), modo headless y ayudante pdf-render.
+       (Un comentario XML no admite dos guiones seguidos: por eso los argumentos van sin ellos.) -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Koma.Contracts\Koma.Contracts.csproj" />
+    <ProjectReference Include="..\..\Koma.Core\Koma.Core.csproj" />
+    <ProjectReference Include="..\..\Koma.Cbz\Koma.Cbz.csproj" />
+    <ProjectReference Include="..\..\Koma.Formats\Koma.Formats.csproj" />
+    <ProjectReference Include="..\..\Koma.Hosting\Koma.Hosting.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Koma.Compressor.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Lectura de páginas desde RAR/7z/TAR (SharpCompress), PDF (PDFium) y carpetas; lo usan el Lector y el Compresor. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Koma.Core\Koma.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="SharpCompress" />
+    <PackageReference Include="bblanchon.PDFium.Win32" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Koma.Formats.Tests" />
+  </ItemGroup>
+</Project>

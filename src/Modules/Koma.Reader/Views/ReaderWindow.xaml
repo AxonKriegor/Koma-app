@@ -1,0 +1,7 @@
+﻿<Window x:Class="Koma.Reader.Views.ReaderWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{Binding Title}" Width="1280" Height="860" MinWidth="640" MinHeight="420"
+        WindowStartupLocation="CenterScreen" Background="#15171C" UseLayoutRounding="True">
+    <!-- La ventana del lector (un proceso por cómic): todo el lector está en ReaderView, que pone el código. -->
+</Window>

@@ -1,0 +1,95 @@
+﻿<UserControl x:Class="Koma.Manga.Views.Views.SourcesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Koma.UI.Controls;assembly=Koma.UI"
+             Style="{DynamicResource Page}">
+    <!-- Ajustes › Fuentes (koma-demo.html › Ajustes › Fuentes). El shell la puede mostrar como pestaña de Ajustes. -->
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Koma.UI;component/Themes/Converters.xaml"/>
+                <ResourceDictionary Source="/Koma.UI;component/Themes/Icons.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="{DynamicResource PagePadding}">
+            <TextBlock Style="{DynamicResource H1}" Text="Fuentes"/>
+            <TextBlock Style="{DynamicResource Muted}" Margin="0,4,0,16" TextWrapping="Wrap"
+                       Text="Cada fuente tiene su propio ritmo. Si un sitio pide una verificación anti-bot, la fuente se pausa y Koma no insiste: pásala en el navegador y pulsa «Probar»."/>
+
+            <Border Style="{DynamicResource Note}" Margin="0,0,0,12" Visibility="{Binding LoadError, Converter={StaticResource NotNullToVisibility}}">
+                <TextBlock Foreground="{DynamicResource BadBrush}" TextWrapping="Wrap" Text="{Binding LoadError}"/>
+            </Border>
+
+            <Border Style="{DynamicResource Card}" Padding="0">
+                <ItemsControl ItemsSource="{Binding Sources}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border BorderBrush="{DynamicResource LineSoftBrush}" BorderThickness="0,0,0,1" Padding="14,10">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="1.3*"/>
+                                        <ColumnDefinition Width="1.2*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <CheckBox Style="{DynamicResource Switch}" VerticalAlignment="Center" Margin="0,0,12,0" IsChecked="{Binding Enabled}" AutomationProperties.Name="{Binding Name}"/>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock FontWeight="SemiBold" Text="{Binding Name}"/>
+                                        <TextBlock Style="{DynamicResource Muted}" FontSize="11.5" TextWrapping="Wrap" Text="{Binding Detail}"/>
+                                    </StackPanel>
+                                    <!-- El botón «Guardar» siempre entero: la caja de dominio cede el ancho si la columna es estrecha -->
+                                    <Grid Grid.Column="2" VerticalAlignment="Center" Margin="12,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="1000*" MaxWidth="190"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox Style="{DynamicResource MonoInput}" Text="{Binding Domain, UpdateSourceTrigger=PropertyChanged}"
+                                                 IsEnabled="{Binding CanEditDomain}" AutomationProperties.Name="Dominio"/>
+                                        <Button Grid.Column="1" Style="{DynamicResource BtnGhost}" Margin="6,0,0,0" Content="Guardar" Visibility="{Binding CanEditDomain, Converter={StaticResource BoolToVisibility}}"
+                                                Command="{Binding DataContext.SaveDomainCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                    </Grid>
+                                    <Border Grid.Column="3" Style="{DynamicResource StatePill}" Tag="{Binding HealthKind}" Margin="0,0,10,0">
+                                        <TextBlock Style="{DynamicResource StatePillText}" Text="{Binding HealthText}"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Style="{DynamicResource Btn}" Margin="0,0,6,0" Content="Probar"
+                                                Command="{Binding DataContext.TestCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                        <Button Style="{DynamicResource BtnGhost}" Margin="0,0,6,0" Content="Levantar bloqueo" Visibility="{Binding IsBlocked, Converter={StaticResource BoolToVisibility}}"
+                                                Command="{Binding DataContext.ClearBlockCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                        <Button Style="{DynamicResource BtnIcon}" ToolTip="Quitar el sitio" AutomationProperties.Name="Quitar el sitio"
+                                                Visibility="{Binding IsMadara, Converter={StaticResource BoolToVisibility}}"
+                                                Command="{Binding DataContext.RemoveMadaraCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                                            <c:Icon Data="{StaticResource IconTrash}" Size="14"/>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+
+            <Border Style="{DynamicResource Card}" Margin="0,16,0,0">
+                <StackPanel>
+                    <TextBlock Style="{DynamicResource H2}" FontSize="16" Text="Añadir un sitio WordPress Madara"/>
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="200"/>
+                            <ColumnDefinition/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox Text="{Binding MadaraName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nombre del sitio"/>
+                        <TextBox Grid.Column="1" Margin="8,0,0,0" Style="{DynamicResource MonoInput}" Text="{Binding MadaraUrl, UpdateSourceTrigger=PropertyChanged}"
+                                 AutomationProperties.Name="Dirección del sitio"/>
+                        <Button Grid.Column="2" Margin="8,0,0,0" Style="{DynamicResource BtnPrimary}" Content="Añadir" Command="{Binding AddMadaraCommand}"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

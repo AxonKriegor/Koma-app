@@ -1,0 +1,174 @@
+﻿<UserControl x:Class="Koma.Manga.Views.Views.ExploreView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Koma.UI.Controls;assembly=Koma.UI"
+             Style="{DynamicResource Page}">
+    <!-- Explorar: el catálogo de cada fuente con sus filtros (desplegables y géneros como chips) y el índice completo en las
+         que lo tienen. Las portadas llegan después, por el módulo Manga. Una obra de la biblioteca abre su ficha; si no, va a
+         Añadir con su URL. -->
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Koma.UI;component/Themes/Converters.xaml"/>
+                <ResourceDictionary Source="/Koma.UI;component/Themes/Icons.xaml"/>
+                <ResourceDictionary Source="/Koma.Manga.Views;component/Themes/Downloader.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="{StaticResource DlPagePadding}">
+            <TextBlock Style="{StaticResource DlTitle}" Text="Explorar"/>
+            <TextBlock Style="{StaticResource DlSubtitle}" Margin="0,2,0,14" Text="El catálogo de cada fuente, con sus filtros"/>
+
+            <Border Style="{DynamicResource Note}" Margin="0,0,0,10" Visibility="{Binding LoadError, Converter={StaticResource NotNullToVisibility}}">
+                <TextBlock Foreground="{DynamicResource BadBrush}" TextWrapping="Wrap" Text="{Binding LoadError}"/>
+            </Border>
+
+            <!-- Buscador: fuente, texto (con su «×»), Buscar y el modo -->
+            <Border Style="{StaticResource DlToolbar}">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="170"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <ComboBox Height="32" ItemsSource="{Binding Sources}" DisplayMemberPath="Name" SelectedItem="{Binding Source}" AutomationProperties.Name="Fuente"/>
+                        <Grid Grid.Column="1" Margin="8,0" MaxWidth="560" HorizontalAlignment="Stretch">
+                            <TextBox Style="{DynamicResource SearchBox}" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" Tag="{Binding SearchPlaceholder}"
+                                     Padding="0,0,28,0" AutomationProperties.Name="Buscar">
+                                <TextBox.InputBindings>
+                                    <KeyBinding Key="Return" Command="{Binding SearchCommand}"/>
+                                    <KeyBinding Key="Escape" Command="{Binding ClearQueryCommand}"/>
+                                </TextBox.InputBindings>
+                            </TextBox>
+                            <Button Style="{StaticResource DlClear}" HorizontalAlignment="Right" Margin="0,0,6,0" ToolTip="Borrar la búsqueda" AutomationProperties.Name="Borrar la búsqueda"
+                                    Command="{Binding ClearQueryCommand}" Visibility="{Binding Query, Converter={StaticResource NotNullToVisibility}}"/>
+                        </Grid>
+                        <Button Grid.Column="2" Style="{DynamicResource BtnPrimary}" Height="32" Padding="16,0" Content="Buscar" Command="{Binding SearchCommand}"/>
+                        <Border Grid.Column="3" Style="{DynamicResource SegmentHost}" Margin="8,0,0,0" VerticalAlignment="Center"
+                                Visibility="{Binding HasIndex, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Style="{DynamicResource Segment}" GroupName="ExploreMode" Content="Catálogo" IsChecked="{Binding Mode, Converter={StaticResource EqualsTo}, ConverterParameter=catalog}"/>
+                                <RadioButton Style="{DynamicResource Segment}" GroupName="ExploreMode" Content="Índice completo" IsChecked="{Binding Mode, Converter={StaticResource EqualsTo}, ConverterParameter=index}"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- Filtros del catálogo: los desplegables en una fila y los géneros como chips (se despliegan) -->
+                    <StackPanel Visibility="{Binding Mode, Converter={StaticResource EqualsToVisibility}, ConverterParameter=catalog}">
+                        <Border BorderBrush="{DynamicResource LineSoftBrush}" BorderThickness="0,1,0,0" Margin="0,8,0,0" Padding="0,8,0,0"
+                                Visibility="{Binding HasFilters, Converter={StaticResource BoolToVisibility}}">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom"
+                                            Visibility="{Binding Genres.Count, Converter={StaticResource PositiveToVisibility}}">
+                                    <Button Style="{StaticResource DlLink}" Command="{Binding ClearGenresCommand}" Content="Quitar filtros" Margin="0,0,4,0"
+                                            Visibility="{Binding HasGenreFilter, Converter={StaticResource BoolToVisibility}}"/>
+                                    <ToggleButton Style="{StaticResource DlLink}" IsChecked="{Binding ShowGenres}" AutomationProperties.Name="Géneros">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Géneros"/>
+                                            <TextBlock Text="{Binding GenreSummary, StringFormat=' · {0}'}" Visibility="{Binding HasGenreFilter, Converter={StaticResource BoolToVisibility}}"/>
+                                            <Path Data="M0,0 L4,4 L8,0" Stroke="{DynamicResource AccentSoftTextBrush}" StrokeThickness="1.5" Margin="6,1,0,0" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </ToggleButton>
+                                </StackPanel>
+                                <ItemsControl ItemsSource="{Binding Selects}" Focusable="False">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,0,8,2" Width="138">
+                                                <TextBlock Style="{StaticResource DlLabel}" Text="{Binding Label}"/>
+                                                <ComboBox Height="30" ItemsSource="{Binding Choices}" DisplayMemberPath="Label" SelectedItem="{Binding Selected}"
+                                                          AutomationProperties.Name="{Binding Label}"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </DockPanel>
+                        </Border>
+                        <ItemsControl ItemsSource="{Binding Genres}" Margin="0,10,0,0" Focusable="False"
+                                      Visibility="{Binding ShowGenres, Converter={StaticResource BoolToVisibility}}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <ToggleButton Style="{StaticResource DlChip}" Content="{Binding Choice.Label}" IsChecked="{Binding IsIncluded, Mode=OneWay}"
+                                                  AutomationProperties.Name="{Binding Choice.Label}"
+                                                  Command="{Binding DataContext.ToggleGenreCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{DynamicResource Note}" Margin="0,0,0,10" Visibility="{Binding Unavailable, Converter={StaticResource NotNullToVisibility}}">
+                <TextBlock Foreground="{DynamicResource WarnBrush}" TextWrapping="Wrap" Text="{Binding Unavailable}"/>
+            </Border>
+
+            <!-- Catálogo -->
+            <StackPanel Visibility="{Binding Mode, Converter={StaticResource EqualsToVisibility}, ConverterParameter=catalog}">
+                <ItemsControl ItemsSource="{Binding Items}" Margin="0,4,0,0" Focusable="False">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{DynamicResource PlainButton}" Margin="0,0,12,14" AutomationProperties.Name="{Binding Title}" ToolTip="{Binding Title}"
+                                    Command="{Binding DataContext.OpenItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                                <StackPanel Width="128">
+                                    <Border Style="{StaticResource DlCover}" Height="182">
+                                        <Grid>
+                                            <!-- Marcador mientras llega la portada (o si no se pudo) -->
+                                            <StackPanel VerticalAlignment="Center" Margin="10">
+                                                <c:Icon Data="{StaticResource IconImage}" Size="22" Foreground="{DynamicResource AxisBrush}" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="{Binding Title}" TextWrapping="Wrap" Margin="0,8,0,0" TextAlignment="Center" FontSize="11.5"
+                                                           Foreground="{DynamicResource MutedBrush}" FontWeight="SemiBold" MaxHeight="64" TextTrimming="WordEllipsis"/>
+                                            </StackPanel>
+                                            <Image c:AsyncImage.Path="{Binding CoverPath}" c:AsyncImage.DecodeWidth="260" Stretch="UniformToFill" Style="{DynamicResource AdultCover}"/>
+                                            <StackPanel VerticalAlignment="Top" HorizontalAlignment="Right" Margin="5" Orientation="Horizontal">
+                                                <Border Style="{DynamicResource CoverBadge}" Margin="0,0,4,0" Visibility="{Binding Mature, Converter={StaticResource BoolToVisibility}}">
+                                                    <TextBlock Style="{DynamicResource CoverBadgeText}" Text="+18"/>
+                                                </Border>
+                                                <Border Style="{DynamicResource CoverBadge}" Visibility="{Binding SeriesId, Converter={StaticResource NotNullToVisibility}}">
+                                                    <TextBlock Style="{DynamicResource CoverBadgeText}" Text="En tu biblioteca"/>
+                                                </Border>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                    <TextBlock Margin="1,6,0,0" FontSize="12.5" FontWeight="SemiBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Margin="1,1,0,0" FontSize="11" Foreground="{DynamicResource MutedBrush}" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Style="{DynamicResource Btn}" Height="30" HorizontalAlignment="Center" Margin="0,2,0,16" Content="Más resultados" Command="{Binding MoreCommand}"
+                        Visibility="{Binding HasNext, Converter={StaticResource BoolToVisibility}}"/>
+            </StackPanel>
+
+            <!-- Índice completo -->
+            <StackPanel Visibility="{Binding Mode, Converter={StaticResource EqualsToVisibility}, ConverterParameter=index}">
+                <DockPanel Margin="0,0,0,8">
+                    <Button DockPanel.Dock="Right" Style="{DynamicResource BtnGhost}" Height="28" Content="Descargar el índice de nuevo" Command="{Binding RefreshIndexCommand}"/>
+                    <TextBlock Style="{StaticResource DlRowDetail}" VerticalAlignment="Center" Text="{Binding IndexText}"/>
+                </DockPanel>
+                <Border Style="{StaticResource DlPanel}">
+                    <ItemsControl ItemsSource="{Binding IndexHits}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource DlRow}">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Style="{DynamicResource BtnGhost}" Height="26" Padding="10,0" Content="Abrir"
+                                                Command="{Binding DataContext.OpenHitCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                        <TextBlock DockPanel.Dock="Right" Style="{StaticResource DlRowDetail}" Width="90" VerticalAlignment="Center" Text="{Binding Type}"/>
+                                        <TextBlock Style="{StaticResource DlRowTitle}" VerticalAlignment="Center" Text="{Binding Title}"/>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

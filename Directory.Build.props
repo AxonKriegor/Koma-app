@@ -1,0 +1,18 @@
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Versión única de Koma (SemVer). Al cambiarla: entrada en CHANGELOG.md, etiqueta git vX.Y.Z y un instalador nuevo
+         (ver .docs\versiones.md). El instalador y «Acerca de» la toman de aquí. -->
+    <Version>0.16.0</Version>
+    <Product>Koma</Product>
+    <Company>Axon Kriegor</Company>
+    <Authors>Axon Kriegor</Authors>
+    <Copyright>© 2026 Axon Kriegor</Copyright>
+    <SatelliteResourceLanguages>es</SatelliteResourceLanguages>
+    <!-- Lo que se publica no lleva las rutas de este equipo (las DLL guardan la ruta de su .pdb y de los archivos fuente). -->
+    <PathMap Condition="'$(Configuration)' == 'Release'">$(MSBuildThisFileDirectory)=C:\Koma\</PathMap>
+  </PropertyGroup>
+</Project>

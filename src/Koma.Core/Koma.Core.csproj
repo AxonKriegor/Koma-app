@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Lógica pura sin E/S de red ni interfaz: parsers, normalización, orden natural, formatos de imagen, rutas, DiskGate. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Koma.Core.Tests" />
+  </ItemGroup>
+</Project>

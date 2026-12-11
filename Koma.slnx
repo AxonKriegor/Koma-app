@@ -1,0 +1,27 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Koma.App/Koma.App.csproj" />
+    <Project Path="src/Koma.Cbz/Koma.Cbz.csproj" />
+    <Project Path="src/Koma.Contracts/Koma.Contracts.csproj" />
+    <Project Path="src/Koma.Core/Koma.Core.csproj" />
+    <Project Path="src/Koma.Data/Koma.Data.csproj" />
+    <Project Path="src/Koma.Formats/Koma.Formats.csproj" />
+    <Project Path="src/Koma.Hosting/Koma.Hosting.csproj" />
+    <Project Path="src/Koma.Library/Koma.Library.csproj" />
+    <Project Path="src/Koma.Metadata/Koma.Metadata.csproj" />
+    <Project Path="src/Koma.Net/Koma.Net.csproj" />
+    <Project Path="src/Koma.Server/Koma.Server.csproj" />
+    <Project Path="src/Koma.UI/Koma.UI.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/">
+    <Project Path="src/Modules/Koma.Compressor.Views/Koma.Compressor.Views.csproj" />
+    <Project Path="src/Modules/Koma.Compressor/Koma.Compressor.csproj" />
+    <Project Path="src/Modules/Koma.Manga.Sources/Koma.Manga.Sources.csproj" />
+    <Project Path="src/Modules/Koma.Manga.Views/Koma.Manga.Views.csproj" />
+    <Project Path="src/Modules/Koma.Manga/Koma.Manga.csproj" />
+    <Project Path="src/Modules/Koma.Player/Koma.Player.csproj" />
+    <Project Path="src/Modules/Koma.Reader/Koma.Reader.csproj" />
+    <Project Path="src/Modules/Koma.Series.Views/Koma.Series.Views.csproj" />
+    <Project Path="src/Modules/Koma.Series/Koma.Series.csproj" />
+  </Folder>
+</Solution>

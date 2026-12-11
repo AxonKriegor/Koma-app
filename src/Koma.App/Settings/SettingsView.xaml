@@ -1,0 +1,53 @@
+﻿<UserControl x:Class="Koma.App.Settings.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:set="clr-namespace:Koma.App.Settings">
+    <!-- Ajustes: secciones a la izquierda (como la demo) y la elegida a la derecha. El título y las secciones quedan fijos;
+         solo se desplaza el contenido, con la barra siempre reservada: al cambiar de sección nada cambia de sitio ni de ancho. -->
+    <Grid Margin="{DynamicResource PagePadding}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="190"/>
+            <ColumnDefinition Width="20"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <TextBlock Grid.ColumnSpan="3" Text="Ajustes" Style="{StaticResource H1}" Margin="0,0,0,20"/>
+
+        <ItemsControl Grid.Row="1" ItemsSource="{Binding Tabs}" VerticalAlignment="Top" Focusable="False">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type set:SettingsTab}">
+                    <RadioButton Style="{StaticResource NavItem}" Content="{Binding Title}" Tag="{Binding Icon}"
+                                 IsChecked="{Binding IsSelected, Mode=TwoWay}" AutomationProperties.Name="{Binding Title}"/>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <ScrollViewer x:Name="ContentScroll" Grid.Row="1" Grid.Column="2" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled"
+                      Focusable="False">
+            <!-- Todas las secciones ocupan el mismo ancho (hasta 1100 px, pegadas a la izquierda), tengan lo que tengan. -->
+            <Grid Margin="0,0,12,24">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MaxWidth="1100"/>
+                    <ColumnDefinition Width="0*"/>
+                </Grid.ColumnDefinitions>
+                <ContentControl Content="{Binding Current}" Focusable="False">
+                    <ContentControl.Resources>
+                        <!-- Fuentes: la pantalla del módulo Manga, con su propia plantilla -->
+                        <DataTemplate DataType="{x:Type set:ModuleSettingsSection}">
+                            <ContentControl Content="{Binding Content}" Focusable="False">
+                                <ContentControl.Resources>
+                                    <!-- La pantalla del módulo ya está dentro del margen de Ajustes: sin el suyo (si no, queda doble arriba). -->
+                                    <Thickness x:Key="PagePadding">0</Thickness>
+                                </ContentControl.Resources>
+                            </ContentControl>
+                        </DataTemplate>
+                    </ContentControl.Resources>
+                </ContentControl>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

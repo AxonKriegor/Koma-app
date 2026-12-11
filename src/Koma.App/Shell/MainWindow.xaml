@@ -1,0 +1,621 @@
+﻿<Window x:Class="Koma.App.Shell.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:Koma.UI.Controls;assembly=Koma.UI"
+        xmlns:shell="clr-namespace:Koma.App.Shell"
+        xmlns:set="clr-namespace:Koma.App.Settings"
+        Title="Koma" Width="1280" Height="800" MinWidth="900" MinHeight="560"
+        WindowStartupLocation="CenterScreen" Style="{StaticResource KomaWindow}" Background="{DynamicResource ChromeBrush}">
+    <!-- Barra de título propia (como la demo): WindowChrome deja el borde para redimensionar y el arrastre de la barra. -->
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="44" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <!-- Cada ViewModel de pantalla o sección se muestra con su vista. -->
+        <DataTemplate DataType="{x:Type shell:ComingSoonViewModel}"><shell:ComingSoonView/></DataTemplate>
+        <DataTemplate DataType="{x:Type set:SettingsViewModel}"><set:SettingsView/></DataTemplate>
+        <DataTemplate DataType="{x:Type set:PathsSettingsViewModel}"><set:PathsSettingsView/></DataTemplate>
+        <DataTemplate DataType="{x:Type shell:ProcessesViewModel}"><shell:ProcessesPage/></DataTemplate>
+        <DataTemplate DataType="{x:Type set:AppearanceSettingsViewModel}"><set:AppearanceSettingsView/></DataTemplate>
+        <DataTemplate DataType="{x:Type set:BackupsSettingsViewModel}"><set:BackupsSettingsView/></DataTemplate>
+        <DataTemplate DataType="{x:Type set:AboutViewModel}"><set:AboutView/></DataTemplate>
+        <DataTemplate DataType="{x:Type shell:RecentScreen}"><shell:RecentScreenView/></DataTemplate>
+        <DataTemplate DataType="{x:Type shell:ShareScreen}"><shell:ShareScreenView/></DataTemplate>
+        <DataTemplate DataType="{x:Type shell:DiagnosticsScreen}"><shell:DiagnosticsScreenView/></DataTemplate>
+        <DataTemplate DataType="{x:Type shell:HelpScreen}"><shell:HelpScreenView/></DataTemplate>
+        <!-- El lector en el panel: la vista la crea la pantalla (una por cómic abierto) -->
+        <DataTemplate DataType="{x:Type shell:ReaderScreen}"><ContentControl Content="{Binding View}" Focusable="False"/></DataTemplate>
+
+        <!-- Inicio común: la viñeta «Continuar viendo» del módulo Series, dentro del Inicio de Manga -->
+        <!-- Como las demás secciones de Inicio: marca del área Ver (azul) y pósteres con su episodio -->
+        <DataTemplate DataType="{x:Type shell:SeriesHomeCompanion}">
+            <StackPanel>
+                <DockPanel Margin="0,0,0,12">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource BtnGhost}" Content="Catálogo" Command="{Binding GoCatalogCommand}"/>
+                    <Border Width="4" Height="18" CornerRadius="2" Margin="0,0,10,0" VerticalAlignment="Center" Background="{DynamicResource AreaVerBrush}"/>
+                    <TextBlock Text="Continuar viendo" FontFamily="{DynamicResource DisplayFont}" FontWeight="ExtraBold" FontSize="16" VerticalAlignment="Center"/>
+                </DockPanel>
+                <StackPanel Orientation="Horizontal" Visibility="{Binding HasWatching, Converter={StaticResource InverseBoolToVisibility}}">
+                    <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource Surface2Brush}">
+                        <c:Icon Data="{StaticResource IconTv}" Size="17" Foreground="{DynamicResource AreaVerBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Style="{StaticResource Muted}" Margin="12,0,0,0" VerticalAlignment="Center" Text="{Binding EmptyText}" TextWrapping="Wrap"/>
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding Watching}" Focusable="False">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Width="120" Margin="0,0,16,4">
+                                <Button Style="{StaticResource PlainButton}" ToolTip="Abrir la ficha" AutomationProperties.Name="{Binding Title}"
+                                        Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                                    <Border x:Name="Poster" Height="172" CornerRadius="10" Background="{DynamicResource Surface2Brush}" ClipToBounds="True"
+                                            BorderBrush="{DynamicResource LineSoftBrush}" BorderThickness="1">
+                                        <Grid>
+                                            <TextBlock Text="{Binding Title}" TextWrapping="Wrap" Margin="10" VerticalAlignment="Center" TextAlignment="Center" FontSize="11.5"
+                                                       Foreground="{DynamicResource MutedBrush}"/>
+                                            <Image c:AsyncImage.Path="{Binding PosterPath}" c:AsyncImage.DecodeWidth="240" Stretch="UniformToFill"/>
+                                        </Grid>
+                                    </Border>
+                                </Button>
+                                <TextBlock Margin="0,8,0,0" FontWeight="SemiBold" FontSize="12.5" Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Style="{StaticResource Muted}" FontSize="11.5" Text="{Binding Episode}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Progress}"/>
+                                <Button Style="{StaticResource Btn}" Height="28" Padding="10,0" Margin="0,6,0,0" HorizontalAlignment="Left" IsEnabled="{Binding CanPlay}"
+                                        ToolTip="Abrir el episodio en el reproductor" AutomationProperties.Name="Reproducir"
+                                        Command="{Binding DataContext.PlayCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <c:Icon Data="{StaticResource IconPlayFilled}" Size="12" Margin="0,0,6,0" Foreground="{DynamicResource AreaVerBrush}"/>
+                                        <TextBlock Text="Reproducir" FontSize="12.5"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                            <DataTemplate.Triggers>
+                                <Trigger SourceName="Poster" Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Poster" Property="BorderBrush" Value="{DynamicResource AreaVerBrush}"/>
+                                </Trigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </DataTemplate>
+        <!-- Insignia de un botón de la barra de título: muted = gris, accent = acento, bad = rojo (solo errores) -->
+        <DataTemplate x:Key="TitleBadgeTemplate" DataType="{x:Type shell:TitleBadge}">
+            <Border x:Name="Bd" MinWidth="16" Height="16" Padding="4,0" CornerRadius="8" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,1,0"
+                    Background="{DynamicResource Surface3Brush}" IsHitTestVisible="False"
+                    Visibility="{Binding IsVisible, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock x:Name="Tx" Text="{Binding Text}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource FgBrush}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Kind}" Value="accent">
+                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                    <Setter TargetName="Tx" Property="Foreground" Value="{DynamicResource OnAccentBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="bad">
+                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BadBrush}"/>
+                    <Setter TargetName="Tx" Property="Foreground" Value="White"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- Campana › Avisos: advertencias y errores de la sesión -->
+        <DataTemplate DataType="{x:Type shell:NoticesDialogViewModel}">
+            <DockPanel>
+                <Border Style="{StaticResource DialogFooter}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Left" Style="{StaticResource BtnGhost}" Content="Vaciar" Command="{Binding ClearAllCommand}"
+                                Visibility="{Binding IsEmpty, Converter={StaticResource InverseBoolToVisibility}}"/>
+                        <Button HorizontalAlignment="Right" Style="{StaticResource BtnPrimary}" Content="Listo" Command="{Binding CancelCommand}" IsDefault="True" IsCancel="True"/>
+                    </DockPanel>
+                </Border>
+                <StackPanel Margin="22,4,22,18">
+                    <TextBlock Style="{StaticResource Muted}" Text="No hay avisos en esta sesión." Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}"/>
+                    <ScrollViewer MaxHeight="380" VerticalScrollBarVisibility="Auto" Focusable="False">
+                        <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type shell:Notice}">
+                                    <Border BorderBrush="{DynamicResource LineSoftBrush}" BorderThickness="0,0,0,1" Padding="0,8">
+                                        <DockPanel>
+                                            <Ellipse x:Name="Dot" DockPanel.Dock="Left" Width="8" Height="8" Margin="0,5,10,0" VerticalAlignment="Top" Fill="{DynamicResource WarnBrush}"/>
+                                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource Muted}" Margin="10,0,0,0" Text="{Binding Time}"/>
+                                            <TextBlock Style="{StaticResource Body}" Text="{Binding Message}"/>
+                                        </DockPanel>
+                                    </Border>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding KindKey}" Value="bad">
+                                            <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource BadBrush}"/>
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </StackPanel>
+            </DockPanel>
+        </DataTemplate>
+
+        <!-- Barra Ctrl+K (se muestra como diálogo) -->
+        <DataTemplate DataType="{x:Type shell:CommandPaletteViewModel}"><shell:CommandPaletteView/></DataTemplate>
+
+        <!-- Diálogo «¿Qué hago con el contenido?» al cambiar la raíz -->
+        <DataTemplate DataType="{x:Type set:RootChangeDialogViewModel}">
+            <DockPanel>
+                <Border Style="{StaticResource DialogFooter}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Left" Style="{StaticResource BtnGhost}" Content="Cancelar" Command="{Binding CancelCommand}" IsCancel="True"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Style="{StaticResource Btn}" Content="Mover el contenido" Command="{Binding MoveCommand}" Margin="0,0,10,0"
+                                    ToolTipService.ShowOnDisabled="True" ToolTip="Llega con el carril de disco de Descargas: moverá los archivos en segundo plano, sin trabar el disco."/>
+                            <Button Style="{StaticResource BtnPrimary}" Content="Solo apuntar a la nueva" Command="{Binding PointOnlyCommand}" IsDefault="True"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <StackPanel Margin="22,4,22,18">
+                    <TextBlock Style="{StaticResource Body}">
+                        <Run Text="La nueva raíz será"/>
+                        <Run Text="{Binding NewRoot, Mode=OneWay}" FontFamily="{DynamicResource MonoFont}" Foreground="{DynamicResource FgBrush}"/><Run Text="."/>
+                    </TextBlock>
+                    <TextBlock Style="{StaticResource Body}" Margin="0,10,0,6" Visibility="{Binding HasInherited, Converter={StaticResource BoolToVisibility}}"
+                               Text="Estas categorías heredan de la raíz y pasarían a la carpeta nueva:"/>
+                    <ItemsControl ItemsSource="{Binding Inherited}" Margin="4,0,0,0" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" Margin="0,2">
+                                    <Ellipse Width="5" Height="5" Fill="{DynamicResource AccentHiBrush}" VerticalAlignment="Center" Margin="0,0,9,0"/>
+                                    <TextBlock Text="{Binding}" Foreground="{DynamicResource Fg2Brush}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Border Style="{StaticResource Note}" Margin="0,14,0,0">
+                        <TextBlock Style="{StaticResource Muted}">
+                            <Run FontWeight="SemiBold" Foreground="{DynamicResource Fg2Brush}" Text="Solo apuntar"/>
+                            <Run Text="no toca ningún archivo: lo que ya tengas sigue en la carpeta anterior. «Mover el contenido» llegará con el carril de disco (Descargas), que lo hará en segundo plano sin trabar el disco."/>
+                        </TextBlock>
+                    </Border>
+                </StackPanel>
+            </DockPanel>
+        </DataTemplate>
+
+        <!-- Un estilo (Ajustes › Apariencia y la primera configuración): miniatura con su fondo, una tarjeta, un botón y la barra con el degradado del acento -->
+        <Style x:Key="StyleCard" TargetType="RadioButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,0,10,10"/>
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Ring" CornerRadius="12" BorderThickness="2" BorderBrush="Transparent" Padding="2">
+                            <Border Width="128" Height="80" CornerRadius="9" Background="{Binding Background}" ClipToBounds="True">
+                                <Grid Margin="10,9">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <DockPanel>
+                                        <Border DockPanel.Dock="Right" CornerRadius="4" Background="{Binding AccentBrush}" Padding="6,1" VerticalAlignment="Center">
+                                            <TextBlock Text="Aa" FontSize="10" FontWeight="Bold" Foreground="{Binding OnAccent}"/>
+                                        </Border>
+                                        <Border Height="14" CornerRadius="4" Margin="0,0,8,0" Background="{Binding Surface}" BorderBrush="{Binding Line}" BorderThickness="1"/>
+                                    </DockPanel>
+                                    <Border Grid.Row="1" Height="4" CornerRadius="2" Background="{Binding Gradient}" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Row="2" Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold" Foreground="#ECF0FA"/>
+                                </Grid>
+                            </Border>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource AxisBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Ring" Property="BorderBrush" Value="{Binding AccentBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Empezar de cero: qué se borra y la copia previa -->
+        <DataTemplate DataType="{x:Type set:StartOverDialogViewModel}">
+            <DockPanel>
+                <Border Style="{StaticResource DialogFooter}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Left" Style="{StaticResource BtnGhost}" Content="Cancelar" Command="{Binding CancelCommand}" IsCancel="True"/>
+                        <Button HorizontalAlignment="Right" Style="{StaticResource BtnDanger}" Content="Borrar todo y reiniciar" Command="{Binding ConfirmCommand}"/>
+                    </DockPanel>
+                </Border>
+                <StackPanel Margin="22,4,22,18">
+                    <TextBlock Style="{StaticResource Body}" Text="Se borra todo lo que Koma guarda:" Margin="0,0,0,6"/>
+                    <ItemsControl Margin="4,0,0,0" Focusable="False">
+                        <ItemsControl.ItemsSource>
+                            <x:Array Type="sys:String" xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+                                <sys:String>Ajustes, rutas y apariencia</sys:String>
+                                <sys:String>Lo que sabe de tu biblioteca: series, capítulos, carátulas y datos de AniList o TMDB</sys:String>
+                                <sys:String>Lo que leíste y viste, tus listas, las descargas en cola y el historial</sys:String>
+                                <sys:String>Las claves de servicios, las copias de seguridad y la caché</sys:String>
+                            </x:Array>
+                        </ItemsControl.ItemsSource>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" Margin="0,2">
+                                    <Ellipse Width="5" Height="5" Fill="{DynamicResource BadBrush}" VerticalAlignment="Center" Margin="0,0,9,0"/>
+                                    <TextBlock Text="{Binding}" Foreground="{DynamicResource Fg2Brush}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Border Style="{StaticResource Note}" Margin="0,14,0,0">
+                        <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap"
+                                   Text="Tus mangas, series y CBZ no se tocan: siguen en sus carpetas y Koma los vuelve a leer. Lo que leíste y tus datos de cada manga vuelven solos: se guardan en la carpeta .koma de tu biblioteca."/>
+                    </Border>
+                    <CheckBox Margin="0,16,0,4" IsChecked="{Binding KeepBackup}" Content="Guardar antes una copia de todo en:"/>
+                    <TextBlock Margin="26,0,0,0" Text="{Binding BackupPath}" FontFamily="{DynamicResource MonoFont}" FontSize="12"
+                               Foreground="{DynamicResource Fg2Brush}" TextWrapping="Wrap"/>
+                </StackPanel>
+            </DockPanel>
+        </DataTemplate>
+
+        <!-- Primera configuración: carpetas, cómo se ve y listo -->
+        <DataTemplate DataType="{x:Type set:FirstRunDialogViewModel}">
+            <DockPanel>
+                <Border Style="{StaticResource DialogFooter}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Left" Style="{StaticResource BtnGhost}" Content="Saltar" Command="{Binding SkipCommand}"
+                                ToolTip="Deja lo de siempre; se cambia cuando quieras en Ajustes"/>
+                        <TextBlock DockPanel.Dock="Left" Style="{StaticResource Muted}" Margin="12,0,0,0" VerticalAlignment="Center" Text="{Binding StepText}"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Style="{StaticResource Btn}" Content="Atrás" Command="{Binding BackCommand}" Margin="0,0,10,0"
+                                    Visibility="{Binding CanGoBack, Converter={StaticResource BoolToVisibility}}"/>
+                            <Button Style="{StaticResource BtnPrimary}" Content="{Binding NextText}" Command="{Binding NextCommand}" IsDefault="True"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <StackPanel Margin="22,4,22,18">
+                    <!-- 1. Carpetas -->
+                    <StackPanel Visibility="{Binding IsFolders, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="Carpeta de Koma" FontWeight="SemiBold"/>
+                        <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,8" TextWrapping="Wrap"
+                                   Text="Aquí van tu biblioteca de manga, las descargas, las series y lo del Compresor."/>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Cambiar…" Command="{Binding ChangeRootCommand}" Margin="10,0,0,0"/>
+                            <Border Background="{DynamicResource Surface2Brush}" CornerRadius="8" Padding="12,8">
+                                <TextBlock Text="{Binding RootPath}" FontFamily="{DynamicResource MonoFont}" TextTrimming="CharacterEllipsis" ToolTip="{Binding RootPath}"/>
+                            </Border>
+                        </DockPanel>
+
+                        <DockPanel Margin="0,20,0,0">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Agregar carpeta…" Command="{Binding AddMangaFolderCommand}"/>
+                            <StackPanel>
+                                <TextBlock Text="¿Ya tienes mangas en otra carpeta?" FontWeight="SemiBold"/>
+                                <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,0" Text="Se leen donde están; no se mueve nada."/>
+                            </StackPanel>
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding MangaFolders}" Margin="0,8,0,0" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,2">
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource BtnLink}" Content="Quitar"
+                                                Command="{Binding DataContext.RemoveMangaFolderCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/>
+                                        <TextBlock Text="{Binding}" FontFamily="{DynamicResource MonoFont}" Foreground="{DynamicResource Fg2Brush}" TextTrimming="CharacterEllipsis"/>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <DockPanel Margin="0,18,0,0">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Agregar carpeta…" Command="{Binding AddVideoFolderCommand}"/>
+                            <StackPanel>
+                                <TextBlock Text="¿Y series o películas?" FontWeight="SemiBold"/>
+                                <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,0" Text="También se leen donde están."/>
+                            </StackPanel>
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding VideoFolders}" Margin="0,8,0,0" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,2">
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource BtnLink}" Content="Quitar"
+                                                Command="{Binding DataContext.RemoveVideoFolderCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/>
+                                        <TextBlock Text="{Binding}" FontFamily="{DynamicResource MonoFont}" Foreground="{DynamicResource Fg2Brush}" TextTrimming="CharacterEllipsis"/>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <!-- 2. Cómo se ve -->
+                    <StackPanel Visibility="{Binding IsLook, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="Tema" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                        <Border Style="{StaticResource SegmentHost}" HorizontalAlignment="Left">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Style="{StaticResource Segment}" GroupName="FirstRunTheme" Content="Oscuro"
+                                             IsChecked="{Binding Theme, Converter={StaticResource EqualsTo}, ConverterParameter=Dark}"/>
+                                <RadioButton Style="{StaticResource Segment}" GroupName="FirstRunTheme" Content="Claro"
+                                             IsChecked="{Binding Theme, Converter={StaticResource EqualsTo}, ConverterParameter=Light}"/>
+                                <RadioButton Style="{StaticResource Segment}" GroupName="FirstRunTheme" Content="Como Windows"
+                                             IsChecked="{Binding Theme, Converter={StaticResource EqualsTo}, ConverterParameter=System}"/>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Text="Estilo" FontWeight="SemiBold" Margin="0,20,0,8"/>
+                        <ItemsControl ItemsSource="{Binding Styles}" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type set:StyleOption}">
+                                    <RadioButton Style="{DynamicResource StyleCard}" IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                 ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name, StringFormat='Estilo {0}'}"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <!-- 3. Listo -->
+                    <StackPanel Visibility="{Binding IsReady, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Style="{StaticResource H2}" Text="Todo listo"/>
+                        <TextBlock Style="{StaticResource Body}" Margin="0,10,0,0" Text="{Binding Summary}" TextWrapping="Wrap" LineHeight="22"/>
+                        <TextBlock Style="{StaticResource Muted}" Margin="0,14,0,0" TextWrapping="Wrap"
+                                   Text="Para agregar mangas cuando quieras: Mi Biblioteca › Agregar carpeta. Las dudas, en Preguntas frecuentes."/>
+                    </StackPanel>
+
+                    <TextBlock Margin="0,14,0,0" Foreground="{DynamicResource BadBrush}" TextWrapping="Wrap" Text="{Binding ErrorMessage}"
+                               Visibility="{Binding ErrorMessage, Converter={StaticResource NotNullToVisibility}}"/>
+                </StackPanel>
+            </DockPanel>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Window.InputBindings>
+        <KeyBinding Key="K" Modifiers="Control" Command="{Binding SearchCommand}"/>
+        <KeyBinding Key="Left" Modifiers="Alt" Command="{Binding GoBackCommand}"/>
+    </Window.InputBindings>
+
+    <Grid x:Name="Root">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="44"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="26"/>
+        </Grid.RowDefinitions>
+
+        <!-- ===================== Barra de título ===================== -->
+        <Grid Grid.Row="0" Background="{DynamicResource ChromeBrush}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="236"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Marca (koma-demo.html › .brand): símbolo M2, «Koma» y «コマ» pequeño en gris, que se lee en los dos temas. -->
+            <StackPanel Orientation="Horizontal" Margin="14,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="Koma">
+                <Image Source="{StaticResource KomaSimbolo}" Width="26" Height="26" VerticalAlignment="Center"
+                       RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="Símbolo de Koma"/>
+                <TextBlock Text="Koma" FontFamily="{DynamicResource DisplayFont}" FontWeight="ExtraBold" FontSize="15" Margin="9,0,0,1" VerticalAlignment="Center"/>
+                <TextBlock Text="コマ" FontFamily="Yu Gothic UI, Meiryo UI, Segoe UI" FontWeight="Bold" FontSize="10.5" Foreground="{DynamicResource MutedBrush}"
+                           Margin="5,1,0,0" VerticalAlignment="Center" Language="ja-JP"/>
+                <TextBlock Text="{Binding Version}" Style="{StaticResource Muted}" FontSize="11.5" FontWeight="SemiBold" Margin="8,2,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
+
+            <!-- Búsqueda global (Ctrl+K): pantallas, series y acciones -->
+            <Button Grid.Column="1" Style="{StaticResource PlainButton}" Command="{Binding SearchCommand}" MaxWidth="460" Margin="16,0"
+                    VerticalAlignment="Center" HorizontalAlignment="Stretch" WindowChrome.IsHitTestVisibleInChrome="True"
+                    AutomationProperties.Name="Buscar (Ctrl+K)" ToolTip="Buscar y hacer (Ctrl+K)">
+                <Border Height="30" CornerRadius="9" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" Padding="10,0">
+                    <DockPanel>
+                        <c:Icon DockPanel.Dock="Left" Data="{StaticResource IconSearch}" Size="15" Foreground="{DynamicResource MutedBrush}"/>
+                        <Border DockPanel.Dock="Right" CornerRadius="5" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1,1,1,2" Padding="5,0"
+                                Background="{DynamicResource Surface2Brush}" VerticalAlignment="Center">
+                            <TextBlock Text="Ctrl K" FontFamily="{DynamicResource MonoFont}" FontSize="10.5" Foreground="{DynamicResource Fg2Brush}"/>
+                        </Border>
+                        <TextBlock Text="Buscar series, capítulos, acciones…" Foreground="{DynamicResource MutedBrush}" Margin="9,0,0,0" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
+                </Border>
+            </Button>
+
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0">
+                <!-- Insignias (D-14 · Ajustes de interfaz): cifra en gris (descargas) o en el acento (avisos); rojo solo con errores -->
+                <Button Style="{StaticResource BtnIcon}" Command="{Binding OpenDownloadsCommand}" WindowChrome.IsHitTestVisibleInChrome="True"
+                        ToolTip="{Binding DownloadsBadge.Tooltip}" AutomationProperties.Name="{Binding DownloadsBadge.Tooltip}">
+                    <Grid Width="32" Height="32">
+                        <c:Icon Data="{StaticResource IconDownload}" Size="17" HorizontalAlignment="Center"/>
+                        <ContentControl Content="{Binding DownloadsBadge}" ContentTemplate="{StaticResource TitleBadgeTemplate}" Focusable="False" IsTabStop="False"/>
+                    </Grid>
+                </Button>
+                <Button Style="{StaticResource BtnIcon}" Command="{Binding OpenNoticesCommand}" WindowChrome.IsHitTestVisibleInChrome="True"
+                        ToolTip="{Binding NoticesBadge.Tooltip}" AutomationProperties.Name="{Binding NoticesBadge.Tooltip}">
+                    <Grid Width="32" Height="32">
+                        <c:Icon Data="{StaticResource IconBell}" Size="17" HorizontalAlignment="Center"/>
+                        <ContentControl Content="{Binding NoticesBadge}" ContentTemplate="{StaticResource TitleBadgeTemplate}" Focusable="False" IsTabStop="False"/>
+                    </Grid>
+                </Button>
+                <Button Style="{StaticResource BtnIcon}" Command="{Binding OpenProcessesCommand}" WindowChrome.IsHitTestVisibleInChrome="True"
+                        ToolTip="Ajustes › Procesos" AutomationProperties.Name="Procesos">
+                    <c:Icon Data="{StaticResource IconCpu}" Size="17"/>
+                </Button>
+                <Button Style="{StaticResource BtnIcon}" Command="{Binding ToggleThemeCommand}" WindowChrome.IsHitTestVisibleInChrome="True"
+                        ToolTip="{Binding ThemeToggleTooltip}" AutomationProperties.Name="Tema claro u oscuro">
+                    <c:Icon Data="{StaticResource IconMoon}" Size="17"/>
+                </Button>
+            </StackPanel>
+
+            <!-- Minimizar, maximizar y cerrar -->
+            <StackPanel Grid.Column="3" Orientation="Horizontal">
+                <StackPanel.Resources>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
+                        <Setter Property="FontSize" Value="10"/>
+                    </Style>
+                </StackPanel.Resources>
+                <Button Style="{StaticResource CaptionButton}" Click="OnMinimize" WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="Minimizar">
+                    <TextBlock Text="&#xE921;"/>
+                </Button>
+                <Button Style="{StaticResource CaptionButton}" Click="OnMaximize" WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="Maximizar">
+                    <TextBlock x:Name="MaximizeGlyph" Text="&#xE922;"/>
+                </Button>
+                <Button Style="{StaticResource CaptionCloseButton}" Click="OnClose" WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="Cerrar">
+                    <TextBlock Text="&#xE8BB;"/>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- ===================== Menú lateral y pantalla ===================== -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="MenuColumn" Width="236"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <DockPanel Background="{DynamicResource ChromeBrush}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                    <ItemsControl ItemsSource="{Binding Groups}" Margin="10,0,10,10" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type shell:NavGroupViewModel}">
+                                <StackPanel>
+                                    <!-- General y Sistema: solo el título -->
+                                    <TextBlock Text="{Binding Title}" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}" Margin="10,14,10,4"
+                                               Visibility="{Binding IsCollapsible, Converter={StaticResource InverseBoolToVisibility}}"/>
+                                    <!-- Manga, Lector, Series y Herramientas: menú desplegable con el símbolo de Koma en el color de su área -->
+                                    <Button Style="{StaticResource PlainButton}" Command="{Binding ToggleCommand}" Margin="0,8,0,2" HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch" AutomationProperties.Name="{Binding Title}"
+                                            ToolTip="Mostrar u ocultar" Visibility="{Binding IsCollapsible, Converter={StaticResource BoolToVisibility}}">
+                                        <Border x:Name="Head" CornerRadius="8" Padding="8,6" Background="Transparent">
+                                            <DockPanel>
+                                                <!-- Flecha: a la derecha cerrado, hacia abajo abierto -->
+                                                <Path x:Name="Chevron" DockPanel.Dock="Right" Data="M2,0 L6,4 L2,8" Width="8" Height="8" Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.6"
+                                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                                <shell:AreaLogo Area="{Binding Area}" Width="22" Height="22" Margin="0,0,9,0"/>
+                                                <TextBlock x:Name="HeadText" Text="{Binding Label}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource Fg2Brush}" VerticalAlignment="Center"/>
+                                            </DockPanel>
+                                        </Border>
+                                    </Button>
+                                    <!-- Partes del grupo: la que va directo y los submenús (Herramientas › Compresor, Descargas) -->
+                                    <ItemsControl x:Name="GroupItems" ItemsSource="{Binding Sections}" Focusable="False">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type shell:NavSectionViewModel}">
+                                                <StackPanel>
+                                                    <Button Style="{StaticResource PlainButton}" Command="{Binding ToggleCommand}" HorizontalAlignment="Stretch"
+                                                            HorizontalContentAlignment="Stretch" AutomationProperties.Name="{Binding Title}" Margin="0,1"
+                                                            Visibility="{Binding HasHeader, Converter={StaticResource BoolToVisibility}}">
+                                                        <Border x:Name="SubHead" CornerRadius="8" Height="34" Padding="10,0" Background="Transparent">
+                                                            <DockPanel>
+                                                                <Path x:Name="SubChevron" DockPanel.Dock="Right" Data="M2,0 L6,4 L2,8" Width="8" Height="8" Stroke="{DynamicResource MutedBrush}"
+                                                                      StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                                                <c:Icon Data="{Binding Icon}" Size="17" Foreground="{DynamicResource AreaTallerTextBrush}" VerticalAlignment="Center"/>
+                                                                <TextBlock x:Name="SubText" Text="{Binding Title}" Margin="11,0,0,0" FontWeight="SemiBold" Foreground="{DynamicResource Fg2Brush}"
+                                                                           VerticalAlignment="Center"/>
+                                                            </DockPanel>
+                                                        </Border>
+                                                    </Button>
+                                                    <ItemsControl x:Name="SectionItems" ItemsSource="{Binding Items}" Focusable="False">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate DataType="{x:Type shell:NavItemViewModel}">
+                                                                <RadioButton Style="{StaticResource NavItem}" Content="{Binding Title}" Tag="{Binding Icon}"
+                                                                             IsChecked="{Binding IsSelected, Mode=TwoWay}" AutomationProperties.Name="{Binding Title}"/>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                                <DataTemplate.Triggers>
+                                                    <!-- Los elementos de un submenú, con sangría bajo su título -->
+                                                    <DataTrigger Binding="{Binding HasHeader}" Value="True">
+                                                        <Setter TargetName="SectionItems" Property="Margin" Value="14,0,0,0"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsExpanded}" Value="False">
+                                                        <Setter TargetName="SectionItems" Property="Visibility" Value="Collapsed"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsExpanded}" Value="True">
+                                                        <Setter TargetName="SubChevron" Property="Data" Value="M0,2 L4,6 L8,2"/>
+                                                        <Setter TargetName="SubText" Property="Foreground" Value="{DynamicResource FgBrush}"/>
+                                                    </DataTrigger>
+                                                    <Trigger SourceName="SubHead" Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="SubHead" Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+                                                    </Trigger>
+                                                </DataTemplate.Triggers>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsExpanded}" Value="False">
+                                        <Setter TargetName="GroupItems" Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsExpanded}" Value="True">
+                                        <Setter TargetName="Chevron" Property="Data" Value="M0,2 L4,6 L8,2"/>
+                                        <Setter TargetName="HeadText" Property="Foreground" Value="{DynamicResource FgBrush}"/>
+                                    </DataTrigger>
+                                    <Trigger SourceName="Head" Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Head" Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+                                    </Trigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+
+            <Border x:Name="PageFrame" Grid.Column="1" Background="{DynamicResource BgBrush}" CornerRadius="12,0,0,0" BorderBrush="{DynamicResource LineSoftBrush}"
+                    BorderThickness="1,1,0,0" ClipToBounds="True">
+                <!-- El contenido lo pone el código: una pantalla a pantalla completa (IImmersivePage) va en ImmersiveHost. -->
+                <ContentControl x:Name="PageHost" Focusable="False" Style="{StaticResource Page}"/>
+            </Border>
+        </Grid>
+
+        <!-- ===================== Barra de estado ===================== -->
+        <Border Grid.Row="2" Background="{DynamicResource ChromeBrush}" BorderBrush="{DynamicResource LineSoftBrush}" BorderThickness="0,1,0,0">
+            <DockPanel Margin="14,0" TextElement.FontSize="12" TextElement.Foreground="{DynamicResource MutedBrush}">
+                <DockPanel.Resources>
+                    <Style TargetType="Run" x:Key="B">
+                        <Setter Property="Foreground" Value="{DynamicResource Fg2Brush}"/>
+                        <Setter Property="FontWeight" Value="SemiBold"/>
+                    </Style>
+                </DockPanel.Resources>
+                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Margin="18,0,0,0">
+                    <Run Text="Koma"/> <Run Text="{Binding Version, Mode=OneWay}" Style="{StaticResource B}"/>
+                </TextBlock>
+                <Button DockPanel.Dock="Left" Style="{StaticResource PlainButton}" Command="{Binding OpenProcessesCommand}" ToolTip="Ajustes › Procesos"
+                        Margin="0,0,18,0" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="7" Height="7" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{DynamicResource GoodBrush}"/>
+                        <TextBlock><Run Text="Procesos:"/> <Run Text="{Binding ProcessesText, Mode=OneWay}" Style="{StaticResource B}"/></TextBlock>
+                    </StackPanel>
+                </Button>
+                <TextBlock DockPanel.Dock="Left" Margin="0,0,18,0" VerticalAlignment="Center">
+                    <Run Text="Memoria:"/> <Run Text="{Binding MemoryText, Mode=OneWay}" Style="{StaticResource B}"/>
+                </TextBlock>
+                <Button DockPanel.Dock="Left" Style="{StaticResource PlainButton}" Command="{Binding OpenShareCommand}" ToolTip="Sistema › Compartir"
+                        Margin="0,0,18,0" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse x:Name="ShareDot" Width="7" Height="7" Margin="0,0,6,0" VerticalAlignment="Center">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Setter Property="Fill" Value="{DynamicResource MutedBrush}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Share.IsOn}" Value="True">
+                                            <Setter Property="Fill" Value="{DynamicResource GoodBrush}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                        <TextBlock><Run Text="Compartir:"/> <Run Text="{Binding Share.StatusBarText, Mode=OneWay}" Style="{StaticResource B}"/></TextBlock>
+                    </StackPanel>
+                </Button>
+                <!-- La biblioteca ocupa lo que queda y se corta con «…» si no cabe -->
+                <Button Style="{StaticResource PlainButton}" Command="{Binding OpenPathsCommand}" ToolTip="{Binding LibraryText}"
+                        VerticalAlignment="Center" HorizontalAlignment="Left" Foreground="{DynamicResource MutedBrush}">
+                    <TextBlock TextTrimming="CharacterEllipsis"><Run Text="Biblioteca:"/> <Run Text="{Binding LibraryText, Mode=OneWay}" Style="{StaticResource B}"/></TextBlock>
+                </Button>
+            </DockPanel>
+        </Border>
+
+        <!-- Pantalla completa (modo cine): tapa la barra de título, el menú y la barra de estado -->
+        <ContentControl x:Name="ImmersiveHost" Grid.Row="0" Grid.RowSpan="3" Focusable="False" Visibility="Collapsed"/>
+
+        <!-- Avisos (abajo a la derecha) y diálogos (encima de todo) -->
+        <ContentControl Grid.Row="0" Grid.RowSpan="3" Style="{StaticResource ToastHost}" Content="{Binding Toasts.Current}" Margin="20,20,20,40"/>
+        <ItemsControl Grid.Row="0" Grid.RowSpan="3" Style="{StaticResource DialogLayer}" ItemsSource="{Binding Dialogs.Open}"/>
+    </Grid>
+</Window>

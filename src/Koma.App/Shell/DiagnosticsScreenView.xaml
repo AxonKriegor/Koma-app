@@ -1,0 +1,138 @@
+﻿<UserControl x:Class="Koma.App.Shell.DiagnosticsScreenView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Sistema › Diagnóstico: datos, bases, registros por proceso y módulos; informe para copiar. -->
+    <UserControl.Resources>
+        <DataTemplate x:Key="FileRow">
+            <Border BorderBrush="{DynamicResource LineSoftBrush}" BorderThickness="0,0,0,1" Padding="0,6">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="90"/>
+                        <ColumnDefinition Width="140"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Mono}" Text="{Binding Name}" ToolTip="{Binding Path}"/>
+                        <TextBlock Style="{StaticResource Muted}" FontSize="11.5" Text="{Binding Detail}"/>
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Style="{StaticResource Muted}" VerticalAlignment="Center" Text="{Binding Size}"/>
+                    <TextBlock Grid.Column="2" Style="{StaticResource Muted}" VerticalAlignment="Center" Text="{Binding Modified}"/>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <StackPanel Margin="{DynamicResource PagePadding}" MaxWidth="1100">
+            <DockPanel Margin="0,0,0,18">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                    <Button Style="{StaticResource Btn}" Content="Recargar" Command="{Binding RefreshCommand}" Margin="0,0,8,0"/>
+                    <Button Style="{StaticResource BtnPrimary}" Content="Copiar informe" Command="{Binding CopyReportCommand}"/>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Diagnóstico" Style="{StaticResource H1}"/>
+                    <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0" Text="{Binding Version}"/>
+                </StackPanel>
+            </DockPanel>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Carpetas" Style="{StaticResource H2}" Margin="0,0,0,8"/>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Datos internos (bases, caché, registros)"/>
+                    <DockPanel Margin="0,2,0,8">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource BtnLink}" Content="Abrir" Command="{Binding OpenDataCommand}"/>
+                        <TextBlock Style="{StaticResource Mono}" Text="{Binding DataDirectory}" TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Biblioteca"/>
+                    <TextBlock Style="{StaticResource Mono}" Margin="0,2,0,0" Text="{Binding LibraryText}" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                <StackPanel>
+                    <TextBlock Text="Bases de datos" Style="{StaticResource H2}" Margin="0,0,0,4"/>
+                    <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,8" TextWrapping="Wrap"
+                               Text="Cada base tiene un solo proceso que escribe en ella: core.db el shell, manga.db el módulo Manga y series.db el módulo Series."/>
+                    <ItemsControl ItemsSource="{Binding Databases}" ItemTemplate="{StaticResource FileRow}" Focusable="False"/>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,8">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource BtnLink}" Content="Ver los procesos" Command="{Binding OpenProcessesCommand}"/>
+                        <TextBlock Text="Módulos" Style="{StaticResource H2}"/>
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding Modules}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="{DynamicResource LineSoftBrush}" BorderThickness="0,0,0,1" Padding="0,6">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="200"/>
+                                            <ColumnDefinition Width="110"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock FontWeight="SemiBold" Text="{Binding Name}"/>
+                                        <TextBlock Grid.Column="1" Style="{StaticResource Muted}" Text="{Binding State}"/>
+                                        <TextBlock Grid.Column="2" Style="{StaticResource Muted}" Text="{Binding Detail}" TextTrimming="CharacterEllipsis"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,8">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource BtnLink}" Content="Abrir la carpeta" Command="{Binding OpenLogsCommand}"/>
+                        <TextBlock Text="Registros (uno por proceso)" Style="{StaticResource H2}"/>
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding Logs}" ItemTemplate="{StaticResource FileRow}" Focusable="False"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Cómo trabajan los procesos (antes en Ajustes › Procesos) -->
+            <UniformGrid Columns="3" Margin="-8,16,-8,0">
+                <Border Style="{StaticResource Card}" Margin="8,0">
+                    <StackPanel>
+                        <TextBlock Text="Supervisor" Style="{StaticResource H2}" Margin="0,0,0,8"/>
+                        <TextBlock Style="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap"
+                                   Text="El shell arranca los módulos cuando hacen falta, les pide un latido cada 5 s y, si uno se cae, lo reinicia con espera creciente (1, 2, 4… 30 s). Los hijos van en un Job Object: no quedan procesos huérfanos."/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="8,0">
+                    <StackPanel>
+                        <TextBlock Text="Comunicación" Style="{StaticResource H2}" Margin="0,0,0,8"/>
+                        <TextBlock Style="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap"
+                                   Text="Named pipes solo de tu usuario con JSON-RPC. El progreso llega como notificaciones; las vistas usan un cliente que se reconecta solo cuando su módulo se reinicia."/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="8,0">
+                    <StackPanel>
+                        <TextBlock Text="Prueba de resistencia" Style="{StaticResource H2}" Margin="0,0,0,8"/>
+                        <TextBlock Style="{StaticResource Muted}" FontSize="13" Margin="0,0,0,12" TextWrapping="Wrap"
+                                   Text="Con el módulo «eco»: cierra su proceso de golpe y comprueba que el supervisor lo reinicia y que la prueba sigue respondiendo."/>
+                        <WrapPanel>
+                            <Button Style="{StaticResource Btn}" Height="30" FontSize="12.5" Content="Simular caída" Command="{Binding SimulateCrashCommand}" Margin="0,0,8,6"/>
+                            <Button Style="{StaticResource Btn}" Height="30" FontSize="12.5" Content="Probar (ping + progreso)" Command="{Binding ProbeCommand}" Margin="0,0,8,6"/>
+                        </WrapPanel>
+                        <ItemsControl ItemsSource="{Binding TestLog}" MaxHeight="160" Focusable="False">
+                            <ItemsControl.Template>
+                                <ControlTemplate TargetType="ItemsControl">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"><ItemsPresenter/></ScrollViewer>
+                                </ControlTemplate>
+                            </ItemsControl.Template>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" Style="{StaticResource Mono}" FontSize="11.5" Margin="0,1" TextWrapping="Wrap"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

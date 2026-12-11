@@ -1,0 +1,359 @@
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:vm="clr-namespace:Koma.Manga.Views.ViewModels"
+                    xmlns:c="clr-namespace:Koma.UI.Controls;assembly=Koma.UI">
+
+    <!-- Plantillas de biblioteca propias del manga (las que Koma.UI dejó fuera por estar
+         atadas a ViewModels de manga): tarjeta de serie, insignia «Fusionada» (antes «Unificada», riesgo R-11), chips de
+         capítulo con los cinco estados de D-10, celdas de la línea de la historia, lomo y balda del estante, tomos y filas
+         de capítulo. Los pinceles del tema van con DynamicResource: los pone KomaTheme en la aplicación. -->
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/Koma.UI;component/Themes/Converters.xaml"/>
+        <ResourceDictionary Source="/Koma.UI;component/Themes/Icons.xaml"/>
+    </ResourceDictionary.MergedDictionaries>
+
+    <!-- ===================== Insignias ===================== -->
+
+    <!-- Serie con fuentes fusionadas: «Fusionada · 3 fuentes» con el icono de unir -->
+    <Style x:Key="MergedBadge" TargetType="Border">
+        <Setter Property="Background" Value="#D0070B17"/>
+        <Setter Property="CornerRadius" Value="999"/>
+        <Setter Property="Padding" Value="7,2"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+        <Setter Property="Visibility" Value="{Binding IsMerged, Converter={StaticResource BoolToVisibility}}"/>
+        <Setter Property="AutomationProperties.Name" Value="{Binding MergedText}"/>
+    </Style>
+    <!-- La misma fuera de la portada (cabecera de la ficha): en los colores del tema -->
+    <Style x:Key="MergedPill" TargetType="Border" BasedOn="{StaticResource MergedBadge}">
+        <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Padding" Value="8,2"/>
+    </Style>
+
+    <!-- ===================== Tarjeta de serie (Mis series, Listas, Inicio) ===================== -->
+
+    <!-- Portada con progreso, «sin leer», «+anime», fusión y cola. El DataContext es SeriesCardViewModel. -->
+    <DataTemplate x:Key="SeriesCardTemplate" DataType="{x:Type vm:SeriesCardViewModel}">
+        <StackPanel Width="150" Margin="0,0,16,18">
+            <Grid Height="214">
+                <Border CornerRadius="10" Background="{DynamicResource Surface2Brush}" ClipToBounds="True">
+                    <Grid>
+                        <TextBlock Text="{Binding Title}" TextWrapping="Wrap" Margin="12" VerticalAlignment="Center" TextAlignment="Center"
+                                   Foreground="{DynamicResource MutedBrush}" FontWeight="SemiBold"/>
+                        <Image c:AsyncImage.Path="{Binding CoverPath}" c:AsyncImage.DecodeWidth="300" Stretch="UniformToFill" Style="{DynamicResource AdultCover}"/>
+                    </Grid>
+                </Border>
+                <!-- Arriba: sin leer y anime -->
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="6">
+                    <Border Style="{DynamicResource CoverBadge}" Margin="0,0,4,0" Visibility="{Binding HasAnime, Converter={StaticResource BoolToVisibility}}"
+                            ToolTip="Tiene un anime enlazado">
+                        <TextBlock Style="{DynamicResource CoverBadgeText}" Text="+anime"/>
+                    </Border>
+                    <Border Background="{DynamicResource AccentBrush}" CornerRadius="999" Padding="7,2" ToolTip="Capítulos sin leer"
+                            Visibility="{Binding HasUnread, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Foreground="{DynamicResource OnAccentBrush}" FontSize="10.5" FontWeight="Bold" Text="{Binding UnreadText}"/>
+                    </Border>
+                </StackPanel>
+                <!-- Abajo: fusión, cola y progreso -->
+                <StackPanel VerticalAlignment="Bottom" Margin="6,0,6,8">
+                    <Border Style="{StaticResource MergedBadge}" Margin="0,0,0,4">
+                        <StackPanel Orientation="Horizontal">
+                            <c:Icon Data="{StaticResource IconMerge}" Size="11" Foreground="White" Margin="0,0,4,0"/>
+                            <TextBlock Style="{DynamicResource CoverBadgeText}" Text="{Binding MergedText}"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{DynamicResource CoverBadge}" HorizontalAlignment="Left" Margin="0,0,0,4"
+                            Visibility="{Binding HasQueue, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Style="{DynamicResource CoverBadgeText}" Text="{Binding QueueText}"/>
+                    </Border>
+                    <ProgressBar Style="{DynamicResource Bar}" Height="4" Maximum="100" Value="{Binding Percent, Mode=OneWay}"/>
+                </StackPanel>
+            </Grid>
+            <TextBlock Margin="0,8,0,0" FontWeight="SemiBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}"/>
+            <TextBlock Style="{DynamicResource Muted}" FontSize="11.5" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+    </DataTemplate>
+
+    <!-- Portada del carrusel (CoverFlow): solo la imagen; el título va debajo del carrusel -->
+    <DataTemplate x:Key="CoverFlowItemTemplate" DataType="{x:Type vm:SeriesCardViewModel}">
+        <Grid Width="200" Height="290">
+            <Border CornerRadius="10" Background="{DynamicResource Surface2Brush}">
+                <TextBlock Text="{Binding Title}" TextWrapping="Wrap" Margin="14" VerticalAlignment="Center" TextAlignment="Center"
+                           Foreground="{DynamicResource MutedBrush}" FontWeight="SemiBold"/>
+            </Border>
+            <Image c:AsyncImage.Path="{Binding CoverPath}" c:AsyncImage.DecodeWidth="400" Stretch="UniformToFill" Style="{DynamicResource AdultCover}"/>
+        </Grid>
+    </DataTemplate>
+
+    <!-- ===================== Capítulos: chips con los estados de D-10 ===================== -->
+
+    <!-- Chip de capítulo (Button; DataContext: ChapterChipViewModel). Colores: leído = acento, en disco = verde, disponible =
+         superficie, publicado no disponible = aviso, hueco = rojo; «en cola» = raya azul abajo. -->
+    <Style x:Key="ChapterChip" TargetType="Button">
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="MinWidth" Value="44"/>
+        <Setter Property="Height" Value="30"/>
+        <Setter Property="Margin" Value="0,0,5,5"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="FontFamily" Value="{DynamicResource MonoFont}"/>
+        <Setter Property="Foreground" Value="{DynamicResource FgBrush}"/>
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}"/>
+        <Setter Property="ToolTip" Value="{Binding Tip}"/>
+        <Setter Property="AutomationProperties.Name" Value="{Binding Tip}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border x:Name="Bd" CornerRadius="7" BorderThickness="1" Padding="8,0" Background="{DynamicResource Surface2Brush}"
+                                BorderBrush="{DynamicResource LineBrush}">
+                            <TextBlock x:Name="Tx" Text="{Binding Number}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <Border x:Name="Queue" Height="3" VerticalAlignment="Bottom" Margin="4,0,4,1" CornerRadius="2" Background="{DynamicResource InfoBrush}"
+                                Visibility="{Binding IsQueued, Converter={StaticResource BoolToVisibility}}"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding StateKey}" Value="read">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                            <Setter TargetName="Tx" Property="Foreground" Value="{DynamicResource OnAccentBrush}"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding StateKey}" Value="disk">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource GoodSoftBrush}"/>
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource GoodBrush}"/>
+                            <Setter TargetName="Tx" Property="Foreground" Value="{DynamicResource GoodBrush}"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding StateKey}" Value="partial">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource GoodSoftBrush}"/>
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource WarnBrush}"/>
+                            <Setter TargetName="Tx" Property="Foreground" Value="{DynamicResource WarnBrush}"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding StateKey}" Value="pub">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource WarnSoftBrush}"/>
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="Transparent"/>
+                            <Setter TargetName="Tx" Property="Foreground" Value="{DynamicResource WarnBrush}"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding StateKey}" Value="gap">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BadSoftBrush}"/>
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BadBrush}"/>
+                            <Setter TargetName="Tx" Property="Foreground" Value="{DynamicResource BadBrush}"/>
+                        </DataTrigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Opacity" Value="0.85"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Celda de la línea de la historia: un capítulo, del color de su estado -->
+    <DataTemplate x:Key="StoryCellTemplate" DataType="{x:Type vm:ChapterChipViewModel}">
+        <Border x:Name="Cell" Width="7" Height="18" Margin="0,0,1,1" CornerRadius="1.5" Background="{DynamicResource Surface3Brush}" ToolTip="{Binding Tip}"/>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding StateKey}" Value="read"><Setter TargetName="Cell" Property="Background" Value="{DynamicResource AccentBrush}"/></DataTrigger>
+            <DataTrigger Binding="{Binding StateKey}" Value="disk"><Setter TargetName="Cell" Property="Background" Value="{DynamicResource GoodBrush}"/></DataTrigger>
+            <DataTrigger Binding="{Binding StateKey}" Value="partial"><Setter TargetName="Cell" Property="Background" Value="{DynamicResource WarnBrush}"/></DataTrigger>
+            <DataTrigger Binding="{Binding StateKey}" Value="pub"><Setter TargetName="Cell" Property="Background" Value="{DynamicResource WarnBrush}"/></DataTrigger>
+            <DataTrigger Binding="{Binding StateKey}" Value="gap"><Setter TargetName="Cell" Property="Background" Value="{DynamicResource BadBrush}"/></DataTrigger>
+            <DataTrigger Binding="{Binding IsQueued}" Value="True"><Setter TargetName="Cell" Property="Opacity" Value="0.6"/></DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <!-- Leyenda de los estados (bajo los chips y la línea de la historia) -->
+    <DataTemplate x:Key="ChapterLegend">
+        <WrapPanel>
+            <WrapPanel.Resources>
+                <Style TargetType="TextBlock"><Setter Property="Margin" Value="5,0,14,0"/><Setter Property="FontSize" Value="11.5"/><Setter Property="Foreground" Value="{DynamicResource Fg2Brush}"/></Style>
+                <Style TargetType="Border"><Setter Property="Width" Value="12"/><Setter Property="Height" Value="12"/><Setter Property="CornerRadius" Value="3"/></Style>
+            </WrapPanel.Resources>
+            <Border Background="{DynamicResource AccentBrush}"/><TextBlock Text="Leído"/>
+            <Border Background="{DynamicResource GoodBrush}"/><TextBlock Text="En disco"/>
+            <Border Background="{DynamicResource GoodSoftBrush}" BorderBrush="{DynamicResource WarnBrush}" BorderThickness="1.5"/><TextBlock Text="Incompleto"/>
+            <Border Background="{DynamicResource Surface3Brush}"/><TextBlock Text="Disponible en la fuente"/>
+            <Border Background="{DynamicResource WarnBrush}"/><TextBlock Text="Publicado, no disponible"/>
+            <Border Background="{DynamicResource BadBrush}"/><TextBlock Text="Hueco"/>
+            <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource InfoBrush}" BorderThickness="0,0,0,3"/><TextBlock Text="En cola"/>
+        </WrapPanel>
+    </DataTemplate>
+
+    <!-- Leyenda de la línea de la historia en pequeño (MiniStoryLine): anime, leído, en disco y falta -->
+    <DataTemplate x:Key="MiniStoryLegend">
+        <WrapPanel>
+            <WrapPanel.Resources>
+                <Style TargetType="TextBlock"><Setter Property="Margin" Value="4,0,10,0"/><Setter Property="FontSize" Value="11"/><Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/></Style>
+                <Style TargetType="Grid"><Setter Property="Width" Value="9"/><Setter Property="Height" Value="9"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
+                <Style TargetType="Border"><Setter Property="CornerRadius" Value="2"/></Style>
+            </WrapPanel.Resources>
+            <Grid><Border Background="{DynamicResource AreaVerBrush}"/></Grid><TextBlock Text="anime"/>
+            <Grid><Border Background="{DynamicResource AreaLeerBrush}"/></Grid><TextBlock Text="leído"/>
+            <Grid><Border Background="{DynamicResource Surface3Brush}"/><Border Background="{DynamicResource AreaLeerBrush}" Opacity="0.38"/></Grid><TextBlock Text="en disco"/>
+            <Grid><Border Background="{DynamicResource Surface3Brush}"/></Grid><TextBlock Text="falta"/>
+        </WrapPanel>
+    </DataTemplate>
+
+    <!-- Marca de leído de un capítulo: un círculo que se rellena (DataContext con IsRead) -->
+    <Style x:Key="ChapterReadCheck" TargetType="Button">
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Width" Value="30"/>
+        <Setter Property="Height" Value="30"/>
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid Background="Transparent">
+                        <Ellipse x:Name="Bg" Width="20" Height="20" Stroke="{DynamicResource AxisBrush}" StrokeThickness="1.5" Fill="Transparent"/>
+                        <c:Icon x:Name="Ic" Data="{StaticResource IconCheck}" Size="12" StrokeThickness="2.6" Foreground="Transparent" HorizontalAlignment="Center"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bg" Property="Stroke" Value="{DynamicResource AccentHiBrush}"/>
+                            <Setter TargetName="Ic" Property="Foreground" Value="{DynamicResource AccentHiBrush}"/>
+                        </Trigger>
+                        <DataTrigger Binding="{Binding IsRead}" Value="True">
+                            <Setter TargetName="Bg" Property="Fill" Value="{DynamicResource AccentBrush}"/>
+                            <Setter TargetName="Bg" Property="Stroke" Value="{DynamicResource AccentBrush}"/>
+                            <Setter TargetName="Ic" Property="Foreground" Value="{DynamicResource OnAccentBrush}"/>
+                        </DataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Un tomo de la lista: elegido, fondo de acento y barra a la izquierda -->
+    <Style x:Key="VolumeItem" TargetType="ListBoxItem">
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Foreground" Value="{DynamicResource FgBrush}"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}"/>
+        <Setter Property="Margin" Value="0,0,0,4"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Grid>
+                        <Border x:Name="Bd" CornerRadius="9" Padding="10,8,12,8" BorderThickness="1" BorderBrush="Transparent" Background="Transparent">
+                            <ContentPresenter/>
+                        </Border>
+                        <Border x:Name="Bar" Width="3" HorizontalAlignment="Left" Margin="0,12" CornerRadius="0,3,3,0" Background="{DynamicResource AccentBrush}" Visibility="Collapsed"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Surface2Brush}"/>
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                            <Setter TargetName="Bar" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Tarjeta de un tomo o de un bloque de capítulos (Border; el DataContext es el grupo) -->
+    <Style x:Key="VolumeCard" TargetType="Border">
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Padding" Value="12,10"/>
+        <Setter Property="Margin" Value="0,0,0,10"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource LineSoftBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+    </Style>
+
+    <!-- Fila de una tabla de la ficha con las acciones secundarias al pasar el ratón -->
+    <Style x:Key="ChapterRow" TargetType="ListBoxItem">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="Padding" Value="4,6"/>
+        <Setter Property="BorderThickness" Value="0,0,0,1"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource LineSoftBrush}"/>
+    </Style>
+
+    <!-- ===================== Estante de lomos ===================== -->
+
+    <!-- Un tomo de la balda (SpineItem) -->
+    <DataTemplate x:Key="BookSpineTemplate" DataType="{x:Type vm:SpineItem}">
+        <c:BookSpine Width="{Binding Width}" Height="{Binding Height}" Margin="{Binding Margin}" ArtHeight="{Binding ArtHeight}"
+                     Title="{Binding Series.Title}" Volume="{Binding Volume}" SeriesId="{Binding Series.Id}" CoverPath="{Binding Series.CoverPath}"
+                     IsAdult="{Binding Series.IsAdult}" ToolTip="{Binding Tip}" VerticalAlignment="Bottom"
+                     AutomationProperties.Name="{Binding Tip}" AutomationProperties.HelpText="Intro para abrir la serie"/>
+    </DataTemplate>
+
+    <!-- Una balda del mueble (BookshelfRow): laterales, hueco con la luz, los lomos y la tabla. La primera lleva el copete
+         y la última el zócalo; las baldas se apilan sin huecos y forman un solo mueble. -->
+    <DataTemplate x:Key="BookshelfRowTemplate" DataType="{x:Type vm:BookshelfRow}">
+        <Grid SnapsToDevicePixels="True">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Copete -->
+            <Grid Grid.ColumnSpan="3" Height="{Binding CrownHeight}" Visibility="{Binding IsFirst, Converter={StaticResource BoolToVisibility}}">
+                <Border CornerRadius="5,5,0,0" Background="{Binding Look.Crown}"/>
+                <Border CornerRadius="5,5,0,0" Background="{DynamicResource WoodSheenBrush}"/>
+                <Rectangle Height="1" VerticalAlignment="Top" Margin="4,0" Fill="{Binding Look.Highlight}"/>
+                <Rectangle Height="1" VerticalAlignment="Bottom" Fill="{Binding Look.Seam}"/>
+            </Grid>
+
+            <!-- Laterales -->
+            <Grid Grid.Row="1" Grid.RowSpan="2" Width="{Binding SideWidth}">
+                <Border Background="{Binding Look.SideLeft}"/>
+                <Border Background="{DynamicResource WoodSheenBrush}"/>
+                <Rectangle Width="1" HorizontalAlignment="Right" Fill="{Binding Look.Seam}"/>
+            </Grid>
+            <Grid Grid.Row="1" Grid.RowSpan="2" Grid.Column="2" Width="{Binding SideWidth}">
+                <Border Background="{Binding Look.SideRight}"/>
+                <Border Background="{DynamicResource WoodSheenBrush}"/>
+                <Rectangle Width="1" HorizontalAlignment="Left" Fill="{Binding Look.Seam}"/>
+            </Grid>
+
+            <!-- Hueco de la balda con la luz LED del color de acento -->
+            <Grid Grid.Row="1" Grid.Column="1" Height="{Binding InteriorHeight}" ClipToBounds="True">
+                <Rectangle Fill="{Binding Look.Back}"/>
+                <Rectangle Fill="{DynamicResource ShelfTopShadowBrush}"/>
+                <Rectangle Fill="{DynamicResource AccentHiBrush}" OpacityMask="{DynamicResource LedFalloffMask}" Opacity="{Binding Look.GlowStrength}"
+                           Visibility="{Binding Led, Converter={StaticResource BoolToVisibility}}"/>
+                <Rectangle Fill="{DynamicResource ShelfCornerShadowBrush}" Opacity="{Binding Look.ShadowStrength}"/>
+                <Rectangle Height="28" VerticalAlignment="Bottom" Fill="{DynamicResource ShelfFloorShadowBrush}" Opacity="{Binding Look.ShadowStrength}"/>
+                <ItemsControl ItemsSource="{Binding Spines}" ItemTemplate="{StaticResource BookSpineTemplate}" Focusable="False" Margin="{Binding SpinesMargin}"
+                              HorizontalAlignment="Left" VerticalAlignment="Bottom">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <Rectangle Height="9" VerticalAlignment="Bottom" Fill="{DynamicResource SpineContactBrush}" IsHitTestVisible="False"/>
+                <Grid VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding Led, Converter={StaticResource BoolToVisibility}}">
+                    <Rectangle Height="4" VerticalAlignment="Top" Fill="#E6121010"/>
+                    <Rectangle Height="2" VerticalAlignment="Top" Margin="8,1,8,0" Fill="{DynamicResource AccentHiBrush}"/>
+                    <Rectangle Height="12" VerticalAlignment="Top" Margin="0,3,0,0" Fill="{DynamicResource AccentHiBrush}" OpacityMask="{DynamicResource LedStripGlowMask}"/>
+                </Grid>
+            </Grid>
+
+            <!-- Tabla: cara de arriba, arista iluminada y canto -->
+            <Grid Grid.Row="2" Grid.Column="1" Height="{Binding BoardHeight}">
+                <Border Background="{Binding Look.BoardFront}"/>
+                <Border Background="{DynamicResource WoodSheenBrush}"/>
+                <Rectangle Height="3" VerticalAlignment="Top" Fill="{Binding Look.BoardTop}"/>
+                <Rectangle Height="1" VerticalAlignment="Top" Margin="0,3,0,0" Fill="{Binding Look.Highlight}"/>
+                <Rectangle Height="1" VerticalAlignment="Bottom" Fill="{Binding Look.Seam}"/>
+            </Grid>
+
+            <!-- Zócalo y sombra en el suelo -->
+            <StackPanel Grid.Row="3" Grid.ColumnSpan="3" Visibility="{Binding IsLast, Converter={StaticResource BoolToVisibility}}">
+                <Grid Height="{Binding PlinthHeight}">
+                    <Border CornerRadius="0,0,4,4" Background="{Binding Look.Plinth}"/>
+                    <Border CornerRadius="0,0,4,4" Background="{DynamicResource WoodSheenBrush}"/>
+                    <Rectangle Height="1" VerticalAlignment="Top" Fill="{Binding Look.Highlight}" Opacity="0.6"/>
+                </Grid>
+                <Border Height="16" Margin="10,0" Background="{DynamicResource BookcaseFloorBrush}"/>
+            </StackPanel>
+        </Grid>
+    </DataTemplate>
+</ResourceDictionary>

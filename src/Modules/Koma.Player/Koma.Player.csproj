@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Reproductor de Series (D-17): ventana propia en su propio proceso (Koma.exe con el argumento player), con LibVLC. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Koma.Contracts\Koma.Contracts.csproj" />
+    <ProjectReference Include="..\..\Koma.Hosting\Koma.Hosting.csproj" />
+    <ProjectReference Include="..\..\Koma.UI\Koma.UI.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <!-- Los nativos de libvlc (VideoLAN.LibVLC.Windows) los copia Koma.App, que es el ejecutable. -->
+    <PackageReference Include="LibVLCSharp.WPF" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Koma.Player.Tests" />
+  </ItemGroup>
+</Project>

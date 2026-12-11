@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Motor de CBZ común: ZIP (Store/Deflate, ZIP64), ComicInfo.xml, chapter.json, empaquetado atómico verificado y optimización de páginas. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Koma.Core\Koma.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Win32" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Koma.Cbz.Tests" />
+  </ItemGroup>
+</Project>

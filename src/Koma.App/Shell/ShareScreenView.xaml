@@ -1,0 +1,172 @@
+﻿<UserControl x:Class="Koma.App.Shell.ShareScreenView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Koma.UI.Controls;assembly=Koma.UI"
+             xmlns:shell="clr-namespace:Koma.App.Shell">
+    <!-- Compartir (koma-demo.html › Compartir): servidor OPDS/PSE y lector web en la red local, con su QR y el PIN. -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <StackPanel Margin="{DynamicResource PagePadding}" MaxWidth="1200">
+            <TextBlock Text="Compartir en tu red" Style="{StaticResource H1}"/>
+            <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,18"
+                       Text="OPDS 1.2 + PSE para apps de lectura compatibles · lector web · progreso sincronizado. Solo en tu red local y con PIN."/>
+
+            <!-- Resultado de la última acción -->
+            <Border Style="{StaticResource Note}" Margin="0,0,0,14" Visibility="{Binding Vm.Message, Converter={StaticResource NotNullToVisibility}}">
+                <TextBlock Style="{StaticResource Body}" TextWrapping="Wrap" Text="{Binding Vm.Message}"/>
+            </Border>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="3*"/>
+                    <ColumnDefinition Width="18"/>
+                    <ColumnDefinition Width="2*"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel>
+                    <!-- Servidor -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <DockPanel>
+                                <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" VerticalAlignment="Center"
+                                          IsChecked="{Binding Vm.IsRunning, Mode=OneWay}" Checked="OnSwitchChanged" Unchecked="OnSwitchChanged"
+                                          AutomationProperties.Name="Encender Compartir" ToolTip="Encender o apagar Compartir"/>
+                                <StackPanel>
+                                    <TextBlock Text="Servidor" Style="{StaticResource H2}"/>
+                                    <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,0" Text="{Binding Vm.StateText}" TextWrapping="Wrap"
+                                               AutomationProperties.AutomationId="ShareState"/>
+                                </StackPanel>
+                            </DockPanel>
+
+                            <!-- Avisos: sin PIN, sin biblioteca, red pública -->
+                            <ItemsControl ItemsSource="{Binding Vm.Warnings}" Margin="0,10,0,0" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource StatePill}" Tag="warn" Margin="0,0,0,6" HorizontalAlignment="Left">
+                                            <TextBlock Style="{StaticResource StatePillText}" TextWrapping="Wrap" Text="{Binding}"/>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <!-- Direcciones -->
+                            <StackPanel Margin="0,8,0,0" Visibility="{Binding Vm.IsRunning, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="Lector web (ábrelo en el navegador del móvil)"/>
+                                <ItemsControl ItemsSource="{Binding Vm.Urls}" Margin="0,4,0,10" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Style="{StaticResource Mono}" Text="{Binding}" Margin="0,2"/>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="Catálogo OPDS (para apps de lectura compatibles)"/>
+                                <DockPanel Margin="0,4,0,0">
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Copiar" Command="{Binding Vm.CopyUrlCommand}" Margin="10,0,0,0"/>
+                                    <TextBlock Style="{StaticResource Mono}" VerticalAlignment="Center" Text="{Binding Vm.OpdsUrl}" TextTrimming="CharacterEllipsis"
+                                               AutomationProperties.AutomationId="OpdsUrl"/>
+                                </DockPanel>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Muted}" Margin="0,10,0,0" TextWrapping="Wrap"
+                                       Visibility="{Binding Vm.IsRunning, Converter={StaticResource InverseBoolToVisibility}}"
+                                       Text="Apagado. Al encenderlo, Koma escucha solo en tu red local y pide el PIN a cada dispositivo."/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- PIN -->
+                    <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                        <StackPanel>
+                            <TextBlock Text="PIN" Style="{StaticResource H2}"/>
+                            <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,10" TextWrapping="Wrap">
+                                <Run Text="De 4 a 64 caracteres. Koma solo guarda su huella: no se puede volver a ver."/>
+                                <Run Text="{Binding PinState, Mode=OneWay}" Foreground="{DynamicResource Fg2Brush}"/>
+                            </TextBlock>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource BtnPrimary}" Content="Guardar PIN" Command="{Binding Vm.SavePinCommand}" Margin="10,0,0,0"/>
+                                <PasswordBox x:Name="Pin" PasswordChanged="OnPinChanged" AutomationProperties.Name="PIN de Compartir" MaxLength="64"/>
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Red y puerto -->
+                    <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Red" Style="{StaticResource H2}" Margin="0,0,0,10"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="14"/>
+                                    <ColumnDefinition Width="120"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="Escuchar en («auto» = todas las IP privadas)"/>
+                                    <ComboBox Margin="0,4,0,0" ItemsSource="{Binding AddressChoices}" SelectedItem="{Binding Vm.Address}" AutomationProperties.Name="Red"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="Puerto"/>
+                                    <TextBox Margin="0,4,0,0" Text="{Binding Vm.Port, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Puerto"/>
+                                </StackPanel>
+                            </Grid>
+                            <CheckBox Style="{StaticResource Switch}" Margin="0,12,0,0" IsChecked="{Binding Vm.OpdsProgress}"
+                                      Content="Guardar el progreso de las apps OPDS (por las páginas que piden)"/>
+                            <Button Style="{StaticResource Btn}" HorizontalAlignment="Left" Margin="0,12,0,0" Content="Guardar ajustes" Command="{Binding Vm.SaveSettingsCommand}"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2">
+                    <!-- QR de la primera dirección -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="Escanea desde el móvil" Style="{StaticResource H2}" HorizontalAlignment="Center" Margin="0,0,0,12"/>
+                            <Border CornerRadius="8" ClipToBounds="True" Width="210" Height="210" Background="White">
+                                <Grid>
+                                    <shell:QrView Rows="{Binding Vm.Qr.Rows}" Width="210" Height="210" AutomationProperties.Name="Código QR de la dirección"/>
+                                    <TextBlock Text="Enciende Compartir para ver el código" Foreground="#666" TextWrapping="Wrap" TextAlignment="Center"
+                                               VerticalAlignment="Center" Margin="24" Visibility="{Binding Vm.Qr, Converter={StaticResource NullToVisibility}}"/>
+                                </Grid>
+                            </Border>
+                            <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,10,0,0" HorizontalAlignment="Center" Text="{Binding QrCaption}"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Dispositivos -->
+                    <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Dispositivos" Style="{StaticResource H2}" Margin="0,0,0,8"/>
+                            <TextBlock Style="{StaticResource Muted}" Text="Nadie entró en la última hora." Visibility="{Binding HasDevices, Converter={StaticResource InverseBoolToVisibility}}"/>
+                            <ItemsControl ItemsSource="{Binding Devices}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{DynamicResource LineSoftBrush}" BorderThickness="0,0,0,1" Padding="0,6">
+                                            <DockPanel>
+                                                <Border DockPanel.Dock="Right" Style="{StaticResource StatePill}" Tag="good" VerticalAlignment="Center">
+                                                    <TextBlock Style="{StaticResource StatePillText}" Text="{Binding Kind}"/>
+                                                </Border>
+                                                <StackPanel>
+                                                    <TextBlock FontWeight="SemiBold" Text="{Binding Name}"/>
+                                                    <TextBlock Style="{StaticResource Muted}" FontSize="11.5" Text="{Binding Detail}"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Progreso -->
+                    <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Progreso de lectura" Style="{StaticResource H2}"/>
+                            <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,10" TextWrapping="Wrap"
+                                       Text="Llévate lo leído a otra app o tráelo de una copia .tachibk, JSON o CSV. Importar solo avanza: nunca borra lo leído."/>
+                            <WrapPanel>
+                                <Button Style="{StaticResource Btn}" Content="Exportar progreso…" Command="{Binding Vm.ExportProgressCommand}" Margin="0,0,8,6"/>
+                                <Button Style="{StaticResource Btn}" Content="Importar progreso…" Command="{Binding Vm.ImportProgressCommand}" Margin="0,0,8,6"/>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

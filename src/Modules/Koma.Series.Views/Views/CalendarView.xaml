@@ -1,0 +1,125 @@
+﻿<UserControl x:Class="Koma.Series.Views.Views.CalendarView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Koma.UI.Controls;assembly=Koma.UI"
+             Style="{DynamicResource Page}">
+    <!-- Calendario semanal (koma-demo.html › Calendario): episodios por día; el anime enlazado trae la hora de AniList. -->
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Koma.UI;component/Themes/Converters.xaml"/>
+                <ResourceDictionary Source="/Koma.UI;component/Themes/Icons.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- Un episodio: banda de color a la izquierda (anime en azul, series en ámbar, como la leyenda) -->
+            <DataTemplate x:Key="EntryTemplate">
+                <Button Style="{DynamicResource PlainButton}" Margin="0,0,0,6" HorizontalContentAlignment="Stretch"
+                        Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
+                        AutomationProperties.Name="{Binding Text}">
+                    <Border x:Name="Bd" Background="{DynamicResource Surface2Brush}" CornerRadius="8" BorderThickness="3,0,0,0"
+                            BorderBrush="{DynamicResource WarnBrush}" Padding="8,6">
+                        <StackPanel>
+                            <TextBlock FontWeight="SemiBold" FontSize="12.5" TextWrapping="Wrap" Text="{Binding Text}"/>
+                            <TextBlock Style="{DynamicResource Muted}" FontSize="11.5" Text="{Binding Detail}"/>
+                        </StackPanel>
+                    </Border>
+                </Button>
+                <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding Kind}" Value="anime">
+                        <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource InfoBrush}"/>
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding IsWatched}" Value="True">
+                        <Setter TargetName="Bd" Property="Opacity" Value="0.6"/>
+                    </DataTrigger>
+                </DataTemplate.Triggers>
+            </DataTemplate>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="{DynamicResource PagePadding}">
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Style="{DynamicResource H1}" Text="Calendario"/>
+                    <TextBlock Style="{DynamicResource Muted}" Margin="0,4,0,0" Text="{Binding RangeText}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                    <Button Style="{DynamicResource BtnIcon}" Command="{Binding PreviousWeekCommand}" ToolTip="Semana anterior" AutomationProperties.Name="Semana anterior">
+                        <c:Icon Data="{StaticResource IconChevronLeft}" Size="16"/>
+                    </Button>
+                    <Button Style="{DynamicResource Btn}" Margin="6,0" Content="Esta semana" Command="{Binding ThisWeekCommand}"/>
+                    <Button Style="{DynamicResource BtnIcon}" Command="{Binding NextWeekCommand}" ToolTip="Semana siguiente" AutomationProperties.Name="Semana siguiente">
+                        <c:Icon Data="{StaticResource IconChevronRight}" Size="16"/>
+                    </Button>
+                    <Button Style="{DynamicResource BtnGhost}" Margin="12,0,0,0" Content="Consultar AniList" Command="{Binding RefreshAiringCommand}"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- Leyenda -->
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                <Border Width="10" Height="10" CornerRadius="5" Background="{DynamicResource InfoBrush}" VerticalAlignment="Center"/>
+                <TextBlock Style="{DynamicResource Muted}" Margin="6,0,16,0" Text="Anime"/>
+                <Border Width="10" Height="10" CornerRadius="5" Background="{DynamicResource WarnBrush}" VerticalAlignment="Center"/>
+                <TextBlock Style="{DynamicResource Muted}" Margin="6,0,16,0" Text="Serie"/>
+            </StackPanel>
+
+            <Border Style="{DynamicResource Note}" Margin="0,0,0,12" Visibility="{Binding AiringNote, Converter={StaticResource NotNullToVisibility}}">
+                <TextBlock Style="{DynamicResource Body}" Text="{Binding AiringNote}"/>
+            </Border>
+            <Border Style="{DynamicResource Note}" Margin="0,0,0,12" Visibility="{Binding LoadError, Converter={StaticResource NotNullToVisibility}}">
+                <TextBlock Foreground="{DynamicResource BadBrush}" TextWrapping="Wrap" Text="{Binding LoadError}"/>
+            </Border>
+
+            <!-- Semana -->
+            <ItemsControl ItemsSource="{Binding Days}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><UniformGrid Columns="7"/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border x:Name="Day" Style="{DynamicResource Card}" Margin="0,0,8,0" Padding="10" MinHeight="180">
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold">
+                                    <Run Text="{Binding DayName, Mode=OneWay}"/>
+                                    <Run Foreground="{DynamicResource MutedBrush}" Text="{Binding DateText, Mode=OneWay}"/>
+                                </TextBlock>
+                                <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding Entries}" ItemTemplate="{StaticResource EntryTemplate}"/>
+                                <TextBlock Style="{DynamicResource Muted}" Text="—" Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}"/>
+                            </StackPanel>
+                        </Border>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsToday}" Value="True">
+                                <Setter TargetName="Day" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Grid Margin="0,18,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition/>
+                    <ColumnDefinition Width="18"/>
+                    <ColumnDefinition/>
+                </Grid.ColumnDefinitions>
+                <Border Style="{DynamicResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{DynamicResource H2}" FontSize="16" Margin="0,0,0,10" Text="Próximos 14 días"/>
+                        <ItemsControl ItemsSource="{Binding NextDays}" ItemTemplate="{StaticResource EntryTemplate}"/>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Style="{DynamicResource Card}" Visibility="{Binding HasUndated, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel>
+                        <TextBlock Style="{DynamicResource H2}" FontSize="16" Text="Sin fecha"/>
+                        <TextBlock Style="{DynamicResource Muted}" Margin="0,4,0,10" Text="Episodios de series en emisión que todavía no tienen fecha."/>
+                        <ItemsControl ItemsSource="{Binding Undated}" ItemTemplate="{StaticResource EntryTemplate}"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

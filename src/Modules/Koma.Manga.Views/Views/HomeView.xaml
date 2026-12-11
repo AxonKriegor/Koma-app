@@ -1,0 +1,562 @@
+﻿<UserControl x:Class="Koma.Manga.Views.Views.HomeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Koma.UI.Controls;assembly=Koma.UI"
+             xmlns:mc="clr-namespace:Koma.Manga.Views.Controls"
+             xmlns:vm="clr-namespace:Koma.Manga.Views.ViewModels"
+             Style="{DynamicResource Page}">
+    <!-- Inicio: portada con el saludo y Koma en números; por dónde empezar (primer uso); Continuar leyendo; Novedades y
+         Recientes; Continuar viendo y ¿Dónde sigue el anime?; Esta semana. Cada sección lleva la marca de color de su área:
+         Leer (manga, rosa), Ver (series, azul), Taller (herramientas, ámbar) y Koma (verde azulado). -->
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Koma.UI;component/Themes/Converters.xaml"/>
+                <ResourceDictionary Source="/Koma.UI;component/Themes/Icons.xaml"/>
+                <ResourceDictionary Source="/Koma.Manga.Views;component/Themes/MangaLibrary.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- Tarjeta de sección -->
+            <Style x:Key="Section" TargetType="Border">
+                <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource LineSoftBrush}"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="CornerRadius" Value="14"/>
+                <Setter Property="Padding" Value="20,18"/>
+                <Setter Property="Margin" Value="0,0,0,16"/>
+            </Style>
+            <!-- Título de sección: marca de color del área (Tag = brocha) y texto -->
+            <Style x:Key="SectionTitle" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{DynamicResource DisplayFont}"/>
+                <Setter Property="FontWeight" Value="ExtraBold"/>
+                <Setter Property="FontSize" Value="16"/>
+                <Setter Property="Foreground" Value="{DynamicResource FgBrush}"/>
+                <Setter Property="VerticalAlignment" Value="Center"/>
+            </Style>
+            <Style x:Key="Mark" TargetType="Border">
+                <Setter Property="Width" Value="4"/>
+                <Setter Property="Height" Value="18"/>
+                <Setter Property="CornerRadius" Value="2"/>
+                <Setter Property="Margin" Value="0,0,10,0"/>
+                <Setter Property="VerticalAlignment" Value="Center"/>
+            </Style>
+            <!-- Fila que se puede pulsar (Recientes, Novedades) -->
+            <Style x:Key="RowButton" TargetType="Button">
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="Foreground" Value="{DynamicResource FgBrush}"/>
+                <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}"/>
+                <Setter Property="HorizontalAlignment" Value="Stretch"/>
+                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bd" CornerRadius="10" Padding="8,7" Background="Transparent">
+                                <ContentPresenter/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Surface2Brush}"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <!-- Tarjeta de «Por dónde empezar» -->
+            <Style x:Key="StartTile" TargetType="Button">
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="Foreground" Value="{DynamicResource FgBrush}"/>
+                <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}"/>
+                <Setter Property="Margin" Value="0,0,12,0"/>
+                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bd" CornerRadius="14" Padding="16,16,16,18" Background="{DynamicResource SurfaceBrush}"
+                                    BorderBrush="{DynamicResource LineSoftBrush}" BorderThickness="1">
+                                <ContentPresenter/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Surface2Brush}"/>
+                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="{DynamicResource PagePadding}">
+
+            <!-- ===================== Portada ===================== -->
+            <Border CornerRadius="18" BorderBrush="{DynamicResource LineSoftBrush}" BorderThickness="1" Background="{DynamicResource SurfaceBrush}"
+                    Margin="0,0,0,16" ClipToBounds="True">
+                <Grid>
+                    <!-- Velo con el acento de Koma, más intenso a la izquierda -->
+                    <Rectangle Fill="{DynamicResource AccentGradientBrush}" Opacity="0.16">
+                        <Rectangle.OpacityMask>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0.6">
+                                <GradientStop Offset="0" Color="#FF000000"/>
+                                <GradientStop Offset="1" Color="#00000000"/>
+                            </LinearGradientBrush>
+                        </Rectangle.OpacityMask>
+                    </Rectangle>
+                    <!-- El símbolo grande, de fondo, a la derecha -->
+                    <Image Source="{DynamicResource KomaSimbolo}" Width="230" Height="230" HorizontalAlignment="Right" VerticalAlignment="Center"
+                           Margin="0,0,-40,0" Opacity="0.07" IsHitTestVisible="False"/>
+                    <!-- Las tres viñetas del símbolo como franja superior: Ver, Leer, Taller -->
+                    <Grid Height="4" VerticalAlignment="Top">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition/>
+                            <ColumnDefinition/>
+                            <ColumnDefinition/>
+                        </Grid.ColumnDefinitions>
+                        <Border Background="{DynamicResource AreaVerBrush}"/>
+                        <Border Grid.Column="1" Background="{DynamicResource AreaLeerBrush}"/>
+                        <Border Grid.Column="2" Background="{DynamicResource AreaTallerBrush}"/>
+                    </Grid>
+
+                    <StackPanel Margin="28,26,28,22">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <Image Source="{DynamicResource KomaSimbolo}" Width="20" Height="20" VerticalAlignment="Center"/>
+                                    <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource AccentSoftTextBrush}"
+                                               Text="{Binding DateText, Converter={StaticResource UpperCase}}"/>
+                                </StackPanel>
+                                <TextBlock Text="{Binding Greeting}" FontFamily="{DynamicResource DisplayFont}" FontWeight="ExtraBold" FontSize="34"
+                                           Foreground="{DynamicResource FgBrush}"/>
+                                <TextBlock Margin="0,6,0,0" FontSize="14.5" Foreground="{DynamicResource Fg2Brush}" TextWrapping="Wrap" MaxWidth="560"
+                                           HorizontalAlignment="Left" Text="{Binding Summary}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,4,0,0">
+                                <Button Style="{DynamicResource Btn}" Margin="0,0,8,0" Command="{Binding GoCommand}" CommandParameter="manga.explorar">
+                                    <StackPanel Orientation="Horizontal">
+                                        <c:Icon Data="{StaticResource IconCompass}" Size="15" Margin="0,0,7,0"/>
+                                        <TextBlock Text="Explorar"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{DynamicResource BtnPrimary}" Command="{Binding GoCommand}" CommandParameter="manga.anadir">
+                                    <StackPanel Orientation="Horizontal">
+                                        <c:Icon Data="{StaticResource IconPlus}" Size="14" Margin="0,0,6,0" Foreground="{DynamicResource OnAccentBrush}"/>
+                                        <TextBlock Text="Añadir manga"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Koma en números: una ficha por cifra con el punto de su área -->
+                        <ItemsControl ItemsSource="{Binding Numbers}" Margin="0,20,0,0" Focusable="False"
+                                      Visibility="{Binding IsFresh, Converter={StaticResource InverseBoolToVisibility}}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:HomeNumber}">
+                                    <Border CornerRadius="12" Padding="14,9,16,10" Margin="0,0,10,10" Background="{DynamicResource Surface2Brush}"
+                                            BorderBrush="{DynamicResource LineSoftBrush}" BorderThickness="1">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse x:Name="Dot" Width="8" Height="8" Margin="0,0,10,0" VerticalAlignment="Center" Fill="{DynamicResource AccentBrush}"/>
+                                            <TextBlock FontFamily="{DynamicResource DisplayFont}" FontWeight="ExtraBold" FontSize="18" VerticalAlignment="Center" Text="{Binding Value}"
+                                                       Foreground="{DynamicResource FgBrush}"/>
+                                            <TextBlock Margin="8,1,0,0" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource Fg2Brush}" Text="{Binding Label}"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding Area}" Value="Leer">
+                                            <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource AreaLeerBrush}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Area}" Value="Ver">
+                                            <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource AreaVerBrush}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Area}" Value="Taller">
+                                            <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource AreaTallerBrush}"/>
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Border Style="{DynamicResource Note}" Margin="0,0,0,16" Visibility="{Binding LoadError, Converter={StaticResource NotNullToVisibility}}">
+                <TextBlock Foreground="{DynamicResource BadBrush}" TextWrapping="Wrap" Text="{Binding LoadError}"/>
+            </Border>
+
+            <!-- ===================== Por dónde empezar (primer uso) ===================== -->
+            <StackPanel Margin="0,0,0,16" Visibility="{Binding IsFresh, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel Orientation="Horizontal" Margin="0,4,0,12">
+                    <Border Style="{StaticResource Mark}" Background="{DynamicResource AccentBrush}"/>
+                    <TextBlock Style="{StaticResource SectionTitle}" Text="Por dónde empezar"/>
+                </StackPanel>
+                <UniformGrid Columns="4" Margin="0,0,-12,0">
+                    <Button Style="{StaticResource StartTile}" Tag="{DynamicResource AreaLeerBrush}" Command="{Binding GoCommand}" CommandParameter="manga.anadir"
+                            AutomationProperties.Name="Añadir manga">
+                        <StackPanel>
+                            <Border Width="42" Height="42" CornerRadius="12" HorizontalAlignment="Left" Background="{DynamicResource AreaLeerBrush}">
+                                <c:Icon Data="{StaticResource IconPlus}" Size="20" StrokeThickness="2.2" Foreground="{DynamicResource OnAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Margin="0,14,0,4" FontWeight="Bold" FontSize="14.5" Text="Añadir manga"/>
+                            <TextBlock Style="{DynamicResource Muted}" FontSize="12.5" TextWrapping="Wrap" Text="Pega el enlace de una serie y Koma descarga sus capítulos."/>
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource StartTile}" Tag="{DynamicResource AreaLeerBrush}" Command="{Binding GoCommand}" CommandParameter="manga.explorar"
+                            AutomationProperties.Name="Explorar">
+                        <StackPanel>
+                            <Border Width="42" Height="42" CornerRadius="12" HorizontalAlignment="Left" Background="{DynamicResource AreaLeerBrush}">
+                                <c:Icon Data="{StaticResource IconCompass}" Size="20" StrokeThickness="2.2" Foreground="{DynamicResource OnAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Margin="0,14,0,4" FontWeight="Bold" FontSize="14.5" Text="Explorar"/>
+                            <TextBlock Style="{DynamicResource Muted}" FontSize="12.5" TextWrapping="Wrap" Text="Busca series nuevas en el catálogo de cada fuente."/>
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource StartTile}" Tag="{DynamicResource AccentBrush}" Command="{Binding GoCommand}" CommandParameter="biblioteca"
+                            AutomationProperties.Name="Biblioteca">
+                        <StackPanel>
+                            <Border Width="42" Height="42" CornerRadius="12" HorizontalAlignment="Left" Background="{DynamicResource AccentBrush}">
+                                <c:Icon Data="{StaticResource IconFolder}" Size="20" StrokeThickness="2.2" Foreground="{DynamicResource OnAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Margin="0,14,0,4" FontWeight="Bold" FontSize="14.5" Text="Biblioteca"/>
+                            <TextBlock Style="{DynamicResource Muted}" FontSize="12.5" TextWrapping="Wrap" Text="Abre lo que ya tienes: mangas, cómics y manhwa en carpetas."/>
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource StartTile}" Tag="{DynamicResource AreaVerBrush}" Command="{Binding GoCommand}" CommandParameter="series.catalogo"
+                            AutomationProperties.Name="Series y anime">
+                        <StackPanel>
+                            <Border Width="42" Height="42" CornerRadius="12" HorizontalAlignment="Left" Background="{DynamicResource AreaVerBrush}">
+                                <c:Icon Data="{StaticResource IconTv}" Size="20" StrokeThickness="2.2" Foreground="{DynamicResource OnAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Margin="0,14,0,4" FontWeight="Bold" FontSize="14.5" Text="Series y anime"/>
+                            <TextBlock Style="{DynamicResource Muted}" FontSize="12.5" TextWrapping="Wrap" Text="Sigue lo que ves y los estrenos de cada semana."/>
+                        </StackPanel>
+                    </Button>
+                </UniformGrid>
+            </StackPanel>
+
+            <!-- ===================== Continuar leyendo ===================== -->
+            <Border Style="{StaticResource Section}" Visibility="{Binding HasContinue, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,14">
+                        <Button DockPanel.Dock="Right" Style="{DynamicResource BtnGhost}" Content="Biblioteca" Command="{Binding GoCommand}" CommandParameter="manga.biblioteca"/>
+                        <Border Style="{StaticResource Mark}" Background="{DynamicResource AreaLeerBrush}"/>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="Continuar leyendo"/>
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding ContinueReading}" Focusable="False">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{DynamicResource PlainButton}" Margin="0,0,16,4" ToolTip="Continuar"
+                                        AutomationProperties.Name="{Binding AutomationName}"
+                                        Command="{Binding DataContext.ContinueCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                                    <StackPanel Width="120">
+                                        <Border x:Name="Cover" Height="172" CornerRadius="10" Background="{DynamicResource Surface2Brush}" ClipToBounds="True"
+                                                BorderBrush="{DynamicResource LineSoftBrush}" BorderThickness="1">
+                                            <Grid>
+                                                <TextBlock Text="{Binding Title}" TextWrapping="Wrap" Margin="10" VerticalAlignment="Center" TextAlignment="Center" FontSize="11.5"
+                                                           Foreground="{DynamicResource MutedBrush}"/>
+                                                <Image c:AsyncImage.Path="{Binding CoverPath}" c:AsyncImage.DecodeWidth="240" Stretch="UniformToFill" Style="{DynamicResource AdultCover}"/>
+                                                <!-- Pendientes, en el color de Leer -->
+                                                <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="6" CornerRadius="9" Padding="7,1"
+                                                        Background="{DynamicResource AreaLeerBrush}" Visibility="{Binding HasUnread, Converter={StaticResource BoolToVisibility}}">
+                                                    <TextBlock FontSize="11" FontWeight="Bold" Foreground="{DynamicResource OnAccentBrush}" Text="{Binding UnreadText}"/>
+                                                </Border>
+                                                <!-- Botón de seguir, al pasar el ratón -->
+                                                <Border x:Name="Play" Width="40" Height="40" CornerRadius="20" Background="{DynamicResource AccentBrush}" Opacity="0"
+                                                        HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                    <c:Icon Data="{StaticResource IconPlayFilled}" Size="16" Foreground="{DynamicResource OnAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+                                        <TextBlock Margin="0,8,0,0" FontWeight="SemiBold" FontSize="12.5" Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Style="{DynamicResource Muted}" FontSize="11.5" Text="{Binding Card.LastRead, StringFormat='Vas por el {0}'}" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </Button>
+                                <DataTemplate.Triggers>
+                                    <Trigger SourceName="Cover" Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Play" Property="Opacity" Value="0.95"/>
+                                        <Setter TargetName="Cover" Property="BorderBrush" Value="{DynamicResource AreaLeerBrush}"/>
+                                    </Trigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- ===================== Novedades + Recientes ===================== -->
+            <Grid Visibility="{Binding IsFresh, Converter={StaticResource InverseBoolToVisibility}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="3*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="2*"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Style="{StaticResource Section}">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,10">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <TextBlock Style="{DynamicResource Muted}" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0" Text="{Binding NewsStatus}"
+                                           Visibility="{Binding NewsStatus, Converter={StaticResource NotNullToVisibility}}"/>
+                                <Button Style="{DynamicResource BtnGhost}" Command="{Binding CheckNewsCommand}" ToolTip="Buscar capítulos nuevos ahora"
+                                        AutomationProperties.Name="Buscar novedades">
+                                    <StackPanel Orientation="Horizontal">
+                                        <c:Icon Data="{StaticResource IconRefresh}" Size="14" Margin="0,0,6,0"/>
+                                        <TextBlock Text="Buscar"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{DynamicResource BtnGhost}" Content="{Binding MoreNewsText}" Command="{Binding GoCommand}" CommandParameter="manga.novedades"
+                                        Visibility="{Binding HasMoreNews, Converter={StaticResource BoolToVisibility}}"/>
+                                <Button Style="{DynamicResource BtnGhost}" Content="Ajustes" Command="{Binding GoCommand}" CommandParameter="manga.novedades"
+                                        ToolTip="Cada cuánto se buscan y qué se hace con lo nuevo" Visibility="{Binding HasMoreNews, Converter={StaticResource InverseBoolToVisibility}}"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Border Style="{StaticResource Mark}" Background="{DynamicResource AccentBrush}"/>
+                                <TextBlock Style="{StaticResource SectionTitle}" Text="Novedades"/>
+                                <Border CornerRadius="9" Padding="7,1" Margin="10,0,0,0" VerticalAlignment="Center" Background="{DynamicResource AccentSoftBrush}"
+                                        Visibility="{Binding NewChapters, Converter={StaticResource PositiveToVisibility}}" ToolTip="Capítulos nuevos">
+                                    <TextBlock FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource AccentSoftTextBrush}" Text="{Binding NewChapters}"/>
+                                </Border>
+                            </StackPanel>
+                        </DockPanel>
+
+                        <!-- Sin novedades -->
+                        <StackPanel Margin="0,14,0,10" HorizontalAlignment="Center" Visibility="{Binding HasNews, Converter={StaticResource InverseBoolToVisibility}}">
+                            <Border Width="44" Height="44" CornerRadius="22" Background="{DynamicResource AccentSoftBrush}" HorizontalAlignment="Center">
+                                <c:Icon Data="{StaticResource IconSparkle}" Size="20" Foreground="{DynamicResource AccentSoftTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Margin="0,10,0,2" HorizontalAlignment="Center" FontWeight="SemiBold" Text="Sin capítulos nuevos"/>
+                            <TextBlock Style="{DynamicResource Muted}" FontSize="12" HorizontalAlignment="Center" Text="Koma revisa solo tus series cada pocas horas."/>
+                        </StackPanel>
+
+                        <ItemsControl ItemsSource="{Binding News}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:HomeNewsItem}">
+                                    <Grid Margin="-8,0,-8,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Button Style="{StaticResource RowButton}" ToolTip="Abrir la ficha"
+                                                Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding SeriesId}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition/>
+                                                </Grid.ColumnDefinitions>
+                                                <Border Width="40" Height="58" CornerRadius="6" Background="{DynamicResource Surface2Brush}" ClipToBounds="True">
+                                                    <Grid>
+                                                        <c:Icon Data="{StaticResource IconBook}" Size="16" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        <Image c:AsyncImage.Path="{Binding CoverPath}" c:AsyncImage.DecodeWidth="90" Stretch="UniformToFill" Style="{DynamicResource AdultCover}"/>
+                                                    </Grid>
+                                                </Border>
+                                                <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                                    <TextBlock FontWeight="SemiBold" FontSize="13.5" Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Margin="0,2,0,0" FontSize="12" Foreground="{DynamicResource AccentSoftTextBrush}" FontWeight="SemiBold" Text="{Binding Detail}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Button>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,8,0">
+                                            <Border Style="{DynamicResource StatePill}" Tag="info" Visibility="{Binding IsQueued, Converter={StaticResource BoolToVisibility}}">
+                                                <TextBlock Style="{DynamicResource StatePillText}" Text="En cola"/>
+                                            </Border>
+                                            <Button Style="{DynamicResource Btn}" Height="30" Padding="12,0" Visibility="{Binding IsQueued, Converter={StaticResource InverseBoolToVisibility}}"
+                                                    Command="{Binding DataContext.DownloadNewsCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <c:Icon Data="{StaticResource IconDownload}" Size="13" Margin="0,0,6,0"/>
+                                                    <TextBlock Text="Descargar"/>
+                                                </StackPanel>
+                                            </Button>
+                                            <Button Style="{DynamicResource BtnIcon}" Width="30" Height="30" Margin="4,0,0,0" ToolTip="Descartar" AutomationProperties.Name="Descartar"
+                                                    Command="{Binding DataContext.DismissNewsCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                                                <c:Icon Data="{StaticResource IconClose}" Size="13"/>
+                                            </Button>
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Style="{DynamicResource Btn}" HorizontalAlignment="Left" Margin="0,10,0,0" Command="{Binding DownloadAllNewsCommand}"
+                                Visibility="{Binding HasNews, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel Orientation="Horizontal">
+                                <c:Icon Data="{StaticResource IconDownload}" Size="14" Margin="0,0,7,0"/>
+                                <TextBlock Text="Descargar todas"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2" Style="{StaticResource Section}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <Border Style="{StaticResource Mark}" Background="{DynamicResource AreaLeerBrush}"/>
+                            <TextBlock Style="{StaticResource SectionTitle}" Text="Recientes"/>
+                        </StackPanel>
+                        <StackPanel Margin="0,14,0,10" HorizontalAlignment="Center" Visibility="{Binding HasRecent, Converter={StaticResource InverseBoolToVisibility}}">
+                            <Border Width="44" Height="44" CornerRadius="22" Background="{DynamicResource Surface2Brush}" HorizontalAlignment="Center">
+                                <c:Icon Data="{StaticResource IconClock}" Size="20" Foreground="{DynamicResource AreaLeerBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Style="{DynamicResource Muted}" FontSize="12" Margin="0,10,0,0" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                                       Text="Lo que leas aparecerá aquí."/>
+                        </StackPanel>
+                        <ItemsControl ItemsSource="{Binding Recent}" Focusable="False" Margin="-8,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:HomeRecentItem}">
+                                    <Button Style="{StaticResource RowButton}" Margin="0,0,0,2" ToolTip="Seguir leyendo" AutomationProperties.Name="{Binding Title}"
+                                            Command="{Binding DataContext.OpenRecentCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Width="34" Height="34" CornerRadius="9" Background="{DynamicResource Surface2Brush}" VerticalAlignment="Center">
+                                                <c:Icon x:Name="Kind" Data="{StaticResource IconBookOpen}" Size="16" Foreground="{DynamicResource AreaLeerBrush}"
+                                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                                                <DockPanel>
+                                                    <TextBlock DockPanel.Dock="Right" Style="{DynamicResource Muted}" FontSize="11" Margin="8,0,0,0" Text="{Binding When}"/>
+                                                    <TextBlock FontWeight="SemiBold" FontSize="12.5" Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                                                </DockPanel>
+                                                <TextBlock Style="{DynamicResource Muted}" FontSize="11.5" TextTrimming="CharacterEllipsis">
+                                                    <Run Text="{Binding Detail, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding State, Mode=OneWay}"/>
+                                                </TextBlock>
+                                                <Grid Height="3" Margin="0,5,0,0">
+                                                    <Border CornerRadius="1.5" Background="{DynamicResource Surface3Brush}"/>
+                                                    <ProgressBar Maximum="1" Value="{Binding Fraction, Mode=OneWay}" Height="3" BorderThickness="0" Background="Transparent"
+                                                                 Foreground="{DynamicResource AreaLeerBrush}"/>
+                                                </Grid>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Button>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsFile}" Value="True">
+                                            <Setter TargetName="Kind" Property="Data" Value="{StaticResource IconPage}"/>
+                                            <Setter TargetName="Kind" Property="Foreground" Value="{DynamicResource AccentSoftTextBrush}"/>
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- ===================== Continuar viendo + ¿Dónde sigue el anime? ===================== -->
+            <DockPanel>
+                <Border DockPanel.Dock="Right" Width="360" Style="{StaticResource Section}" Margin="16,0,0,16"
+                        Visibility="{Binding HasWhere, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <Border Style="{StaticResource Mark}" Background="{DynamicResource AreaVerBrush}"/>
+                            <TextBlock Style="{StaticResource SectionTitle}" Text="¿Dónde sigue el anime?"/>
+                        </StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="64" Height="92" CornerRadius="8" Background="{DynamicResource Surface2Brush}" ClipToBounds="True" VerticalAlignment="Top">
+                                <Image c:AsyncImage.Path="{Binding WhereCoverPath}" c:AsyncImage.DecodeWidth="140" Stretch="UniformToFill"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                                <TextBlock Style="{DynamicResource Muted}" FontSize="11.5" TextWrapping="Wrap">
+                                    <Run Text="{Binding Where.Link.AnimeTitle, Mode=OneWay}"/>
+                                    <Run Text="{Binding Where.AdaptedText, Mode=OneWay, StringFormat=' · el anime adapta hasta el cap. {0}'}"/>
+                                </TextBlock>
+                                <TextBlock FontFamily="{DynamicResource DisplayFont}" FontWeight="ExtraBold" FontSize="28" Foreground="{DynamicResource AreaVerBrush}"
+                                           Text="{Binding Where.NextText, StringFormat='Cap. {0}'}"/>
+                                <TextBlock Style="{DynamicResource Body}" FontSize="12" TextWrapping="Wrap" Text="{Binding Where.StatusText}"/>
+                            </StackPanel>
+                        </Grid>
+                        <!-- Línea de la historia en pequeño: anime en Ver, leído y en disco en Leer, falta en gris -->
+                        <StackPanel Margin="0,14,0,0" Visibility="{Binding Story, Converter={StaticResource NotNullToVisibility}}">
+                            <mc:MiniStoryLine Story="{Binding Story}" AnimeBrush="{DynamicResource AreaVerBrush}" ReadBrush="{DynamicResource AreaLeerBrush}"
+                                              MissingBrush="{DynamicResource Surface3Brush}" TrackBrush="{DynamicResource LineSoftBrush}"
+                                              CursorBrush="{DynamicResource FgBrush}" LabelBrush="{DynamicResource Fg2Brush}"/>
+                            <ContentPresenter ContentTemplate="{StaticResource MiniStoryLegend}" Margin="0,4,0,0"/>
+                        </StackPanel>
+                        <WrapPanel Margin="0,12,0,0">
+                            <Button Style="{DynamicResource BtnPrimary}" Margin="0,0,8,0" Content="{Binding Where.ActionLabel}" Command="{Binding WhereActionCommand}"
+                                    Visibility="{Binding Where.ActionLabel.Length, Converter={StaticResource PositiveToVisibility}, FallbackValue=Collapsed}"/>
+                            <Button Style="{DynamicResource Btn}" Content="Ver la historia" Command="{Binding WhereStoryCommand}"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Inicio común: la viñeta del módulo Series («Continuar viendo»), con la plantilla que pone el shell para su tipo -->
+                <Border Style="{StaticResource Section}" Visibility="{Binding HasCompanion, Converter={StaticResource BoolToVisibility}}">
+                    <ContentControl Content="{Binding Companion}" Focusable="False"/>
+                </Border>
+            </DockPanel>
+
+            <!-- ===================== Esta semana ===================== -->
+            <Border Style="{StaticResource Section}" Visibility="{Binding IsFresh, Converter={StaticResource InverseBoolToVisibility}}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,12">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Ellipse Width="8" Height="8" Fill="{DynamicResource InfoBrush}" Margin="0,0,5,0"/>
+                            <TextBlock Style="{DynamicResource Muted}" FontSize="11.5" Margin="0,0,12,0" Text="capítulo nuevo"/>
+                            <Ellipse Width="8" Height="8" Fill="{DynamicResource AccentBrush}" Margin="0,0,5,0"/>
+                            <TextBlock Style="{DynamicResource Muted}" FontSize="11.5" Margin="0,0,12,0" Text="lectura"/>
+                            <Ellipse Width="8" Height="8" Fill="{DynamicResource GoodBrush}" Margin="0,0,5,0"/>
+                            <TextBlock Style="{DynamicResource Muted}" FontSize="11.5" Text="estreno"/>
+                        </StackPanel>
+                        <Border Style="{StaticResource Mark}" Background="{DynamicResource AreaKomaBrush}"/>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="Esta semana"/>
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding Week}" Focusable="False">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="7" Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border x:Name="Day" MinHeight="104" Margin="0,0,6,0" Padding="8" CornerRadius="10" BorderThickness="1"
+                                        BorderBrush="{DynamicResource LineSoftBrush}" Background="{DynamicResource Surface2Brush}">
+                                    <StackPanel>
+                                        <TextBlock x:Name="DayLabel" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource Fg2Brush}" Text="{Binding Label}"/>
+                                        <ItemsControl ItemsSource="{Binding Visible}" Margin="0,6,0,0" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Button Style="{DynamicResource PlainButton}" Margin="0,0,0,4" HorizontalAlignment="Stretch"
+                                                            Command="{Binding DataContext.OpenWeekEventCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                                                        <Border CornerRadius="6" Padding="6,3" Background="{Binding Kind, Converter={StaticResource KindToBrush}, ConverterParameter=soft}">
+                                                            <StackPanel>
+                                                                <TextBlock FontSize="11" FontWeight="SemiBold" Text="{Binding Text}" TextTrimming="CharacterEllipsis"/>
+                                                                <TextBlock FontSize="10.5" Foreground="{DynamicResource Fg2Brush}" Text="{Binding Detail}" TextTrimming="CharacterEllipsis"/>
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Style="{DynamicResource Muted}" FontSize="10.5" Text="{Binding Hidden, StringFormat='+{0} más'}"
+                                                   Visibility="{Binding Hidden, Converter={StaticResource PositiveToVisibility}}"/>
+                                    </StackPanel>
+                                </Border>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsToday}" Value="True">
+                                        <Setter TargetName="Day" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                        <Setter TargetName="Day" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                        <Setter TargetName="DayLabel" Property="Foreground" Value="{DynamicResource AccentSoftTextBrush}"/>
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- Pie (D-15): logotipo del tema y, debajo, el crédito en pequeño y en texto secundario -->
+            <StackPanel HorizontalAlignment="Center" Margin="0,10,0,0">
+                <Image Source="{DynamicResource KomaLogotipo}" Height="26" HorizontalAlignment="Center" Stretch="Uniform" AutomationProperties.Name="Koma"/>
+                <TextBlock Style="{DynamicResource Muted}" FontSize="11.5" Margin="0,4,0,0" HorizontalAlignment="Center" Text="Desarrollada por Axon Kriegor"/>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

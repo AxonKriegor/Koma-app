@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Modulo Servidor: OPDS 1.2 + PSE, lector web, EPUB 3 y sincronizacion de progreso en la red local; corre en su propio proceso. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Koma.Contracts\Koma.Contracts.csproj" />
+    <ProjectReference Include="..\Koma.Core\Koma.Core.csproj" />
+    <ProjectReference Include="..\Koma.Cbz\Koma.Cbz.csproj" />
+    <ProjectReference Include="..\Koma.Formats\Koma.Formats.csproj" />
+    <ProjectReference Include="..\Koma.Hosting\Koma.Hosting.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Koma.Server.Tests" />
+  </ItemGroup>
+  <!-- Lector web: HTML, CSS y JS embebidos (se sirven desde memoria, nunca desde el disco). -->
+  <ItemGroup>
+    <EmbeddedResource Include="Web\*.html;Web\*.css;Web\*.js;Web\*.svg" LogicalName="web/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

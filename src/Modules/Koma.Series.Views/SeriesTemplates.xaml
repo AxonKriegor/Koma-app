@@ -1,0 +1,179 @@
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:vm="clr-namespace:Koma.Series.Views.ViewModels"
+                    xmlns:v="clr-namespace:Koma.Series.Views.Views"
+                    xmlns:c="clr-namespace:Koma.UI.Controls;assembly=Koma.UI">
+
+    <!-- Plantillas del módulo Series para el shell: cada ViewModel de pantalla con su vista, y los diálogos propios
+         (se muestran dentro de la capa «DialogLayer» de Koma.UI, que pone el marco, el título y el error).
+         Uso: Application.Current.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = SeriesViews.TemplatesSource }); -->
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/Koma.UI;component/Themes/Converters.xaml"/>
+        <ResourceDictionary Source="/Koma.UI;component/Themes/Icons.xaml"/>
+    </ResourceDictionary.MergedDictionaries>
+
+    <!-- ===================== Pantallas ===================== -->
+    <DataTemplate DataType="{x:Type vm:CatalogViewModel}"><v:CatalogView/></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:SeriesDetailViewModel}"><v:SeriesDetailView/></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:LibraryViewModel}"><v:LibraryView/></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:CalendarViewModel}"><v:CalendarView/></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:StatisticsViewModel}"><v:StatisticsView/></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:CinemaViewModel}"><v:CinemaView/></DataTemplate>
+
+    <!-- ===================== Diálogos ===================== -->
+
+    <!-- Añadir desde TMDB / vincular con TMDB -->
+    <DataTemplate DataType="{x:Type vm:TmdbSearchDialogViewModel}">
+        <DockPanel>
+            <Border Style="{DynamicResource DialogFooter}">
+                <Button Style="{DynamicResource Btn}" Content="Cerrar" Command="{Binding CancelCommand}" HorizontalAlignment="Right" IsCancel="True"/>
+            </Border>
+            <StackPanel DockPanel.Dock="Top" Margin="22,4,22,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition/>
+                        <ColumnDefinition Width="90"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Título a buscar"/>
+                    <TextBox Grid.Column="1" Margin="8,0,0,0" Text="{Binding YearText, UpdateSourceTrigger=PropertyChanged}" ToolTip="Año (opcional)"
+                             AutomationProperties.Name="Año"/>
+                    <Button Grid.Column="2" Margin="8,0,0,0" Style="{DynamicResource BtnPrimary}" Content="Buscar" Command="{Binding SearchCommand}" IsDefault="True"/>
+                </Grid>
+                <TextBlock Style="{DynamicResource Muted}" Margin="0,8,0,0" Text="No se encontró nada. Prueba con el título original o sin el año."
+                           Visibility="{Binding NoResults, Converter={StaticResource BoolToVisibility}}"/>
+            </StackPanel>
+            <ScrollViewer MaxHeight="420" VerticalScrollBarVisibility="Auto" Margin="22,0,22,12">
+                <ItemsControl ItemsSource="{Binding Results}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{DynamicResource Note}" Margin="0,0,0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock FontWeight="SemiBold">
+                                            <Run Text="{Binding Title, Mode=OneWay}"/>
+                                            <Run Text="{Binding Year, Mode=OneWay, StringFormat=' ({0})'}"/>
+                                        </TextBlock>
+                                        <TextBlock Style="{DynamicResource Muted}" Text="{Binding OriginalTitle}"/>
+                                        <TextBlock Style="{DynamicResource Body}" FontSize="12.5" MaxHeight="60" TextTrimming="CharacterEllipsis" Text="{Binding Overview}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">
+                                        <Border Style="{DynamicResource StatePill}" Tag="good" Margin="0,0,0,6"
+                                                Visibility="{Binding ExistingSeriesId, Converter={StaticResource NotNullToVisibility}}">
+                                            <TextBlock Style="{DynamicResource StatePillText}" Text="En tu catálogo"/>
+                                        </Border>
+                                        <Button Style="{DynamicResource Btn}" Content="Elegir"
+                                                Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+    </DataTemplate>
+
+    <!-- Enlazar con AniList (anime) -->
+    <DataTemplate DataType="{x:Type vm:AniListLinkDialogViewModel}">
+        <DockPanel>
+            <Border Style="{DynamicResource DialogFooter}">
+                <Button Style="{DynamicResource Btn}" Content="Cerrar" Command="{Binding CancelCommand}" HorizontalAlignment="Right" IsCancel="True"/>
+            </Border>
+            <StackPanel DockPanel.Dock="Top" Margin="22,4,22,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Título a buscar"/>
+                    <Button Grid.Column="1" Margin="8,0,0,0" Style="{DynamicResource BtnPrimary}" Content="Buscar" Command="{Binding SearchCommand}" IsDefault="True"/>
+                </Grid>
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <TextBlock Style="{DynamicResource FieldLabel}" VerticalAlignment="Center" Margin="0,0,8,0" Text="Temporada local de esta entrada"/>
+                    <TextBox Width="60" Text="{Binding SeasonText, UpdateSourceTrigger=PropertyChanged}" ToolTip="Vacío = la última temporada"
+                             AutomationProperties.Name="Temporada"/>
+                    <TextBlock Style="{DynamicResource Muted}" VerticalAlignment="Center" Margin="8,0,0,0" Text="(vacío = la última; cada entrada de AniList es una temporada)"/>
+                </StackPanel>
+            </StackPanel>
+            <ScrollViewer MaxHeight="420" VerticalScrollBarVisibility="Auto" Margin="22,0,22,12">
+                <ItemsControl ItemsSource="{Binding Results}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{DynamicResource Note}" Margin="0,0,0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock FontWeight="SemiBold">
+                                            <Run Text="{Binding Title, Mode=OneWay}"/>
+                                            <Run Text="{Binding Year, Mode=OneWay, StringFormat=' ({0})'}"/>
+                                        </TextBlock>
+                                        <TextBlock Style="{DynamicResource Muted}">
+                                            <Run Text="{Binding EnglishTitle, Mode=OneWay}"/>
+                                            <Run Text="{Binding Format, Mode=OneWay, StringFormat=' · {0}'}"/>
+                                            <Run Text="{Binding Episodes, Mode=OneWay, StringFormat=' · {0} episodios'}"/>
+                                            <Run Text="{Binding Status, Mode=OneWay, StringFormat=' · {0}'}"/>
+                                        </TextBlock>
+                                        <TextBlock Style="{DynamicResource Body}" FontSize="12.5" MaxHeight="60" TextTrimming="CharacterEllipsis" Text="{Binding Description}"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0" Style="{DynamicResource Btn}" Content="Enlazar"
+                                            Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}"/>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+    </DataTemplate>
+
+    <!-- Nueva serie a mano -->
+    <DataTemplate DataType="{x:Type vm:NewSeriesDialogViewModel}">
+        <DockPanel>
+            <Border Style="{DynamicResource DialogFooter}">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Style="{DynamicResource Btn}" Content="Cancelar" Command="{Binding CancelCommand}" Margin="0,0,10,0" IsCancel="True"/>
+                    <Button Style="{DynamicResource BtnPrimary}" Content="Crear" Command="{Binding CreateCommand}" IsDefault="True"/>
+                </StackPanel>
+            </Border>
+            <Grid Margin="22,4,22,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="110"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="110"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <TextBlock Style="{DynamicResource FieldLabel}" Text="Título"/>
+                <TextBox Grid.Row="1" Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Título"/>
+                <TextBlock Grid.Column="2" Style="{DynamicResource FieldLabel}" Text="Año"/>
+                <TextBox Grid.Row="1" Grid.Column="2" Text="{Binding YearText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Año"/>
+                <TextBlock Grid.Column="4" Style="{DynamicResource FieldLabel}" Text="Minutos por ep."/>
+                <TextBox Grid.Row="1" Grid.Column="4" Text="{Binding RuntimeText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Duración"/>
+                <TextBlock Grid.Row="2" Grid.ColumnSpan="5" Style="{DynamicResource FieldLabel}" Margin="0,14,0,6" Text="Episodios por temporada (8, 8, 6)"/>
+                <TextBox Grid.Row="3" Grid.ColumnSpan="5" Text="{Binding SeasonSpec, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Episodios por temporada"/>
+                <TextBlock Grid.Row="4" Grid.ColumnSpan="5" Style="{DynamicResource FieldLabel}" Margin="0,14,0,6"
+                           Text="Títulos (opcional, uno por línea: «Piloto», «S02E01 Regreso», fecha al final con |)"/>
+                <TextBox Grid.Row="5" Grid.ColumnSpan="5" Height="140" AcceptsReturn="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto"
+                         Style="{DynamicResource MonoInput}" Text="{Binding EpisodeTitles, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Títulos de los episodios"/>
+            </Grid>
+        </DockPanel>
+    </DataTemplate>
+</ResourceDictionary>

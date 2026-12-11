@@ -1,0 +1,439 @@
+<UserControl x:Class="Koma.Series.Views.Views.CinemaView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Koma.UI.Controls;assembly=Koma.UI"
+             xmlns:local="clr-namespace:Koma.Series.Views.Views"
+             Focusable="False" UseLayoutRounding="True">
+    <!-- Modo cine: portada grande de la serie enfocada y filas con desplazamiento horizontal. Siempre oscuro: las superficies
+         y el texto se fijan aquí con los valores del tema oscuro de Koma; el acento es el del usuario. -->
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Koma.UI;component/Themes/Converters.xaml"/>
+                <ResourceDictionary Source="/Koma.UI;component/Themes/Icons.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <Color x:Key="CinemaBgColor">#070A14</Color>
+            <SolidColorBrush x:Key="BgBrush" Color="{StaticResource CinemaBgColor}"/>
+            <SolidColorBrush x:Key="FgBrush" Color="#ECF0FA"/>
+            <SolidColorBrush x:Key="Fg2Brush" Color="#ADB7CD"/>
+            <SolidColorBrush x:Key="MutedBrush" Color="#7884A0"/>
+            <SolidColorBrush x:Key="SurfaceBrush" Color="#11182B"/>
+            <SolidColorBrush x:Key="Surface2Brush" Color="#161F36"/>
+            <SolidColorBrush x:Key="Surface3Brush" Color="#1D2844"/>
+            <SolidColorBrush x:Key="HoverBrush" Color="#22304F"/>
+            <SolidColorBrush x:Key="LineBrush" Color="#26324F"/>
+            <SolidColorBrush x:Key="LineSoftBrush" Color="#19223A"/>
+
+            <!-- Tarjeta: carátula 2:3; al enfocarla o pasar el ratón crece un poco (la animación la pone el código) y muestra
+                 título y episodio. El foco se ve con un borde del acento. -->
+            <Style x:Key="CinemaCard" TargetType="Button">
+                <Setter Property="Width" Value="168"/>
+                <Setter Property="Margin" Value="8,14,8,14"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+                <Setter Property="RenderTransform">
+                    <Setter.Value>
+                        <ScaleTransform/>
+                    </Setter.Value>
+                </Setter>
+                <Setter Property="AutomationProperties.Name" Value="{Binding Title}"/>
+                <EventSetter Event="GotKeyboardFocus" Handler="OnCardFocus"/>
+                <EventSetter Event="LostKeyboardFocus" Handler="OnCardHover"/>
+                <EventSetter Event="MouseEnter" Handler="OnCardHover"/>
+                <EventSetter Event="MouseLeave" Handler="OnCardHover"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Grid>
+                                <c:Poster Title="{Binding Title}" Subtitle="{Binding Subtitle}" ImagePath="{Binding PosterPath}"/>
+                                <!-- Título y episodio (al enfocar o pasar el ratón) -->
+                                <Border x:Name="Caption" VerticalAlignment="Bottom" CornerRadius="0,0,10,10" Padding="10,30,10,12" Opacity="0">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="#00070A14" Offset="0"/>
+                                            <GradientStop Color="#E6070A14" Offset="0.55"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Title}" Foreground="White" FontFamily="{DynamicResource DisplayFont}" FontWeight="Bold"
+                                                   FontSize="13.5" TextWrapping="Wrap" MaxHeight="38" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Subtitle}" Foreground="#C8D0E2" FontSize="11" FontWeight="SemiBold" Margin="0,2,0,0"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </Border>
+                                <!-- Progreso -->
+                                <Grid VerticalAlignment="Bottom" Height="4" Margin="10,0,10,6"
+                                      Visibility="{Binding ShowProgress, Converter={StaticResource BoolToVisibility}}">
+                                    <Border CornerRadius="2" Background="#59FFFFFF"/>
+                                    <ProgressBar Value="{Binding Percent, Mode=OneWay}" Maximum="100" Height="4" BorderThickness="0" Background="Transparent"
+                                                 Foreground="{DynamicResource AccentBrush}"/>
+                                </Grid>
+                                <Border x:Name="Ring" CornerRadius="11" Margin="-3" BorderThickness="2.5" BorderBrush="{DynamicResource AccentHiBrush}"
+                                        Opacity="0" IsHitTestVisible="False"/>
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Caption" Property="Opacity" Value="1"/>
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="Caption" Property="Opacity" Value="1"/>
+                                    <Setter TargetName="Ring" Property="Opacity" Value="1"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid x:Name="Root" Background="{DynamicResource BgBrush}">
+        <!-- Vídeo en pausa detrás del menú: su fotograma, difuminado y oscurecido -->
+        <Grid Visibility="{Binding HasPausedVideo, Converter={StaticResource BoolToVisibility}}" IsHitTestVisible="False">
+            <Image Source="{Binding PausedFrame}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Image.Effect>
+                    <BlurEffect Radius="48" KernelType="Gaussian"/>
+                </Image.Effect>
+            </Image>
+            <Rectangle Fill="#99070A14"/>
+        </Grid>
+
+        <ScrollViewer x:Name="Page" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+            <StackPanel>
+                <!-- ===================== Portada ===================== -->
+                <Grid x:Name="HeroArea" Height="520" ClipToBounds="True">
+                    <Rectangle x:Name="HeroTint" Opacity="0.55"/>
+                    <Image x:Name="HeroImage" Stretch="UniformToFill" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    <!-- Fundido hacia la izquierda (donde va el texto) y hacia abajo (donde empiezan las filas) -->
+                    <Rectangle>
+                        <Rectangle.Fill>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                <GradientStop Color="#F2070A14" Offset="0"/>
+                                <GradientStop Color="#B3070A14" Offset="0.38"/>
+                                <GradientStop Color="#00070A14" Offset="0.75"/>
+                            </LinearGradientBrush>
+                        </Rectangle.Fill>
+                    </Rectangle>
+                    <Rectangle>
+                        <Rectangle.Fill>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Color="#99070A14" Offset="0"/>
+                                <GradientStop Color="#00070A14" Offset="0.22"/>
+                                <GradientStop Color="#00070A14" Offset="0.6"/>
+                                <GradientStop Color="{StaticResource CinemaBgColor}" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Rectangle.Fill>
+                    </Rectangle>
+
+                    <StackPanel Margin="56,0,56,64" VerticalAlignment="Bottom" HorizontalAlignment="Left" MaxWidth="640"
+                                Visibility="{Binding Hero, Converter={StaticResource NotNullToVisibility}}">
+                        <TextBlock Text="{Binding Hero.Title}" Foreground="{DynamicResource FgBrush}" FontFamily="{DynamicResource DisplayFont}"
+                                   FontSize="44" FontWeight="ExtraBold" TextWrapping="Wrap" MaxHeight="116" TextTrimming="CharacterEllipsis"
+                                   LineHeight="54" LineStackingStrategy="BlockLineHeight"/>
+                        <TextBlock Text="{Binding HeroMeta}" Foreground="{DynamicResource Fg2Brush}" FontSize="14" FontWeight="SemiBold" Margin="0,10,0,0"/>
+                        <Grid Margin="0,12,0,0" Width="260" Height="4" HorizontalAlignment="Left"
+                              Visibility="{Binding Hero.ShowProgress, Converter={StaticResource BoolToVisibility}}">
+                            <Border CornerRadius="2" Background="#40FFFFFF"/>
+                            <ProgressBar Value="{Binding Hero.Percent, Mode=OneWay}" Maximum="100" Height="4" BorderThickness="0" Background="Transparent"
+                                         Foreground="{DynamicResource AccentBrush}"/>
+                        </Grid>
+                        <TextBlock Text="{Binding HeroOverview}" Foreground="{DynamicResource Fg2Brush}" FontSize="14.5" Margin="0,14,0,0"
+                                   TextWrapping="Wrap" MaxHeight="66" TextTrimming="WordEllipsis" LineHeight="22" LineStackingStrategy="BlockLineHeight"
+                                   Visibility="{Binding HeroOverview, Converter={StaticResource NotNullToVisibility}}"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,22,0,0">
+                            <Button x:Name="PlayButton" Style="{DynamicResource BtnPrimary}" Height="44" Padding="22,0" FontSize="15" Margin="0,0,10,0"
+                                    Command="{Binding PlayCommand}" GotKeyboardFocus="OnHeroFocus" AutomationProperties.Name="{Binding PlayText}">
+                                <StackPanel Orientation="Horizontal">
+                                    <c:Icon Data="{StaticResource IconPlayFilled}" Size="15" Margin="0,0,8,0" Foreground="{DynamicResource OnAccentBrush}"/>
+                                    <TextBlock Text="{Binding PlayText}"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="EpisodesButton" Style="{DynamicResource Btn}" Height="44" Padding="20,0" FontSize="15" Margin="0,0,10,0"
+                                    Command="{Binding OpenEpisodesCommand}" GotKeyboardFocus="OnHeroFocus" AutomationProperties.Name="Episodios">
+                                <StackPanel Orientation="Horizontal">
+                                    <c:Icon Data="{StaticResource IconList}" Size="15" Margin="0,0,8,0"/>
+                                    <TextBlock Text="Episodios"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="DetailButton" Style="{DynamicResource Btn}" Height="44" Padding="20,0" FontSize="15"
+                                    Command="{Binding OpenDetailCommand}" GotKeyboardFocus="OnHeroFocus" AutomationProperties.Name="Ficha">
+                                <StackPanel Orientation="Horizontal">
+                                    <c:Icon Data="{StaticResource IconInfo}" Size="15" Margin="0,0,8,0"/>
+                                    <TextBlock Text="Ficha"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+
+                <!-- ===================== Filas ===================== -->
+                <ItemsControl x:Name="RowList" ItemsSource="{Binding Rows}" Focusable="False" Margin="0,-30,0,40">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,0,0,6">
+                                <TextBlock Text="{Binding Title}" Foreground="{DynamicResource FgBrush}" FontFamily="{DynamicResource DisplayFont}"
+                                           FontSize="19" FontWeight="Bold" Margin="56,0,0,0"/>
+                                <Grid x:Name="RowGrid" Background="Transparent">
+                                    <ItemsControl x:Name="Cards" ItemsSource="{Binding Items}" Focusable="False" Margin="48,0"
+                                                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel"
+                                                  VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True">
+                                        <ItemsControl.Template>
+                                            <ControlTemplate TargetType="ItemsControl">
+                                                <ScrollViewer Focusable="False" CanContentScroll="True" HorizontalScrollBarVisibility="Hidden"
+                                                              VerticalScrollBarVisibility="Disabled" PreviewMouseWheel="OnRowWheel">
+                                                    <ItemsPresenter/>
+                                                </ScrollViewer>
+                                            </ControlTemplate>
+                                        </ItemsControl.Template>
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <VirtualizingStackPanel Orientation="Horizontal"/>
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Style="{StaticResource CinemaCard}" CommandParameter="{Binding}"
+                                                        Command="{Binding DataContext.SelectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Button x:Name="Left" Style="{DynamicResource CarouselArrow}" HorizontalAlignment="Left" Margin="6,0,0,0" Focusable="False"
+                                            Click="OnRowLeft" Visibility="Hidden" AutomationProperties.Name="Anteriores">
+                                        <c:Icon Data="{StaticResource IconChevronLeft}" Size="16"/>
+                                    </Button>
+                                    <Button x:Name="Right" Style="{DynamicResource CarouselArrow}" HorizontalAlignment="Right" Margin="0,0,6,0" Focusable="False"
+                                            Click="OnRowRight" Visibility="Hidden" AutomationProperties.Name="Siguientes">
+                                        <c:Icon Data="{StaticResource IconChevronRight}" Size="16"/>
+                                    </Button>
+                                </Grid>
+                            </StackPanel>
+                            <DataTemplate.Triggers>
+                                <Trigger SourceName="RowGrid" Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Left" Property="Visibility" Value="Visible"/>
+                                    <Setter TargetName="Right" Property="Visibility" Value="Visible"/>
+                                </Trigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ===================== Temporadas y episodios ===================== -->
+        <Grid x:Name="EpisodesPanel" Background="{DynamicResource BgBrush}"
+              Visibility="{Binding ShowingEpisodes, Converter={StaticResource BoolToVisibility}}">
+            <!-- El fondo de la serie arriba, fundido hacia abajo -->
+            <Image Source="{Binding Source, ElementName=HeroImage}" Stretch="UniformToFill" VerticalAlignment="Top" Height="460" Opacity="0.45"/>
+            <Rectangle Height="460" VerticalAlignment="Top">
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#80070A14" Offset="0"/>
+                        <GradientStop Color="{StaticResource CinemaBgColor}" Offset="1"/>
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+            <Grid Margin="56,72,56,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition/>
+                </Grid.RowDefinitions>
+                <StackPanel>
+                    <Button Style="{DynamicResource BtnLink}" HorizontalAlignment="Left" Command="{Binding BackFromEpisodesCommand}" Focusable="False"
+                            Foreground="{DynamicResource Fg2Brush}" Content="‹ Volver" AutomationProperties.Name="Volver a las filas"/>
+                    <TextBlock Text="{Binding Hero.Title}" Foreground="{DynamicResource FgBrush}" FontFamily="{DynamicResource DisplayFont}" Margin="0,8,0,0"
+                               FontSize="36" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding HeroMeta}" Foreground="{DynamicResource Fg2Brush}" FontSize="14" FontWeight="SemiBold" Margin="0,6,0,0"/>
+                </StackPanel>
+
+                <!-- Temporadas (↑ desde la primera fila; ←/→ cambian) -->
+                <ItemsControl Grid.Row="1" ItemsSource="{Binding Seasons}" Focusable="False" Margin="0,22,0,10">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Focusable="False" Cursor="Hand" Margin="0,0,8,8" Padding="16,8" AutomationProperties.Name="{Binding Name}"
+                                    Command="{Binding DataContext.ChooseSeasonCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="Chip" CornerRadius="18" Padding="{TemplateBinding Padding}" Background="{DynamicResource Surface2Brush}"
+                                                BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                                            <TextBlock x:Name="Label" Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Fg2Brush}"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                                            </Trigger>
+                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                <Setter TargetName="Chip" Property="Background" Value="#ECF0FA"/>
+                                                <Setter TargetName="Chip" Property="BorderBrush" Value="#ECF0FA"/>
+                                                <Setter TargetName="Label" Property="Foreground" Value="#070A14"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsFocused}" Value="True">
+                                                <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource AccentHiBrush}"/>
+                                                <Setter TargetName="Chip" Property="BorderThickness" Value="2.5"/>
+                                            </DataTrigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Episodios de la temporada elegida, en cuadrícula (flechas; Enter reproduce) -->
+                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Hidden" Focusable="False" Margin="-4,0">
+                    <ItemsControl x:Name="EpisodeList" ItemsSource="{Binding SelectedSeason.Episodes}" Focusable="False" Margin="0,4,0,40">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Focusable="False" Cursor="Hand" MouseEnter="OnEpisodeHover" AutomationProperties.Name="{Binding Title}"
+                                        Width="{x:Static local:CinemaView.EpisodeWidth}" Margin="4,4,12,14"
+                                        Command="{Binding DataContext.PlayFocusedEpisodeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <StackPanel>
+                                                <!-- Miniatura 16:9: el fondo de la serie con el número; lo visto abajo -->
+                                                <Grid Height="150">
+                                                    <Border CornerRadius="8" ClipToBounds="True" Background="{DynamicResource Surface3Brush}">
+                                                        <Grid>
+                                                            <Image x:Name="SeriesImage" Source="{Binding TileImage, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                   Stretch="UniformToFill" Opacity="0.55"/>
+                                                            <!-- Un fotograma del episodio, cuando ya está en la caché -->
+                                                            <Image Source="{Binding Thumbnail}" Stretch="UniformToFill"/>
+                                                            <Rectangle>
+                                                                <Rectangle.Fill>
+                                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                                        <GradientStop Color="#1A070A14" Offset="0"/>
+                                                                        <GradientStop Color="#1A070A14" Offset="0.5"/>
+                                                                        <GradientStop Color="#B3070A14" Offset="1"/>
+                                                                    </LinearGradientBrush>
+                                                                </Rectangle.Fill>
+                                                            </Rectangle>
+                                                            <TextBlock Text="{Binding Number}" Foreground="#E6FFFFFF" FontFamily="{DynamicResource DisplayFont}"
+                                                                       FontSize="30" FontWeight="ExtraBold" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10,0,0,4"/>
+                                                            <Border x:Name="PlayBadge" Width="40" Height="40" CornerRadius="20" Background="#CC070A14" Opacity="0"
+                                                                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                                <c:Icon Data="{StaticResource IconPlayFilled}" Size="16" Foreground="White" Margin="3,0,0,0"/>
+                                                            </Border>
+                                                            <c:Icon Data="{StaticResource IconCheck}" Size="16" Foreground="{DynamicResource AccentHiBrush}"
+                                                                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,7,7,0"
+                                                                    Visibility="{Binding IsWatched, Converter={StaticResource BoolToVisibility}}"/>
+                                                            <Grid VerticalAlignment="Bottom" Height="4"
+                                                                  Visibility="{Binding ShowProgress, Converter={StaticResource BoolToVisibility}}">
+                                                                <Border Background="#59FFFFFF"/>
+                                                                <ProgressBar Value="{Binding Percent, Mode=OneWay}" Maximum="100" Height="4" BorderThickness="0"
+                                                                             Background="Transparent" Foreground="{DynamicResource AccentBrush}"/>
+                                                            </Grid>
+                                                        </Grid>
+                                                    </Border>
+                                                    <Border x:Name="Ring" CornerRadius="10" Margin="-3" BorderThickness="2.5" BorderBrush="{DynamicResource AccentHiBrush}"
+                                                            Opacity="0" IsHitTestVisible="False"/>
+                                                </Grid>
+                                                <TextBlock Text="{Binding Title}" Foreground="{DynamicResource FgBrush}" FontSize="14" FontWeight="Bold" Margin="0,9,0,0"
+                                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}"/>
+                                                <TextBlock Text="{Binding Meta}" Foreground="{DynamicResource MutedBrush}" FontSize="12" FontWeight="SemiBold" Margin="0,2,0,0"
+                                                           TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding Overview}" Foreground="{DynamicResource Fg2Brush}" FontSize="12.5" Margin="0,5,0,0"
+                                                           TextWrapping="Wrap" MaxHeight="36" TextTrimming="WordEllipsis" LineHeight="18" LineStackingStrategy="BlockLineHeight"
+                                                           Visibility="{Binding Overview, Converter={StaticResource NotNullToVisibility}}"/>
+                                            </StackPanel>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="PlayBadge" Property="Opacity" Value="1"/>
+                                                </Trigger>
+                                                <DataTrigger Binding="{Binding HasThumbnail}" Value="True">
+                                                    <Setter TargetName="SeriesImage" Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsFocused}" Value="True">
+                                                    <Setter TargetName="Ring" Property="Opacity" Value="1"/>
+                                                    <Setter TargetName="PlayBadge" Property="Opacity" Value="1"/>
+                                                </DataTrigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+
+        <!-- Barra superior: nombre del modo y salir -->
+        <DockPanel VerticalAlignment="Top" Margin="56,18,22,0">
+            <Button DockPanel.Dock="Right" Style="{DynamicResource BtnIcon}" Command="{Binding LeaveCommand}" Focusable="False"
+                    ToolTip="Salir del modo cine" AutomationProperties.Name="Salir del modo cine">
+                <c:Icon Data="{StaticResource IconClose}" Size="16"/>
+            </Button>
+            <!-- Buscar (también basta con empezar a escribir) -->
+            <Button DockPanel.Dock="Right" Style="{DynamicResource BtnIcon}" Command="{Binding OpenSearchCommand}" Focusable="False" Margin="0,0,6,0"
+                    ToolTip="Buscar una serie (o empieza a escribir)" AutomationProperties.Name="Buscar"
+                    Visibility="{Binding ShowsSearchBar, Converter={StaticResource InverseBoolToVisibility}}">
+                <c:Icon Data="{StaticResource IconSearch}" Size="16"/>
+            </Button>
+            <!-- Con un vídeo en pausa detrás: volver a él (también con Esc) -->
+            <Button DockPanel.Dock="Right" Style="{DynamicResource BtnPrimary}" Height="36" Padding="16,0" Margin="0,0,12,0" Focusable="False"
+                    Command="{Binding ResumeWatchingCommand}" Visibility="{Binding HasPausedVideo, Converter={StaticResource BoolToVisibility}}"
+                    ToolTip="Volver al vídeo (Esc)" AutomationProperties.Name="Seguir viendo">
+                <StackPanel Orientation="Horizontal">
+                    <c:Icon Data="{StaticResource IconPlayFilled}" Size="13" Margin="0,0,8,0" Foreground="{DynamicResource OnAccentBrush}"/>
+                    <TextBlock Text="Seguir viendo" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding PausedTitle, StringFormat=' · {0}'}" MaxWidth="360" TextTrimming="CharacterEllipsis" Opacity="0.85"/>
+                </StackPanel>
+            </Button>
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                <c:Icon Data="{StaticResource IconTv}" Size="16" Foreground="{DynamicResource AccentBrush}" Margin="0,0,8,0"/>
+                <TextBlock Text="Koma · Series" Foreground="{DynamicResource Fg2Brush}" FontWeight="SemiBold" FontSize="13"/>
+            </StackPanel>
+            <!-- Búsqueda: lo escrito, cuántas hay y cómo volver -->
+            <Border HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="420" MaxWidth="640" Height="44" CornerRadius="22" Padding="18,0,8,0"
+                    Background="#E6161F36" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1.5"
+                    Visibility="{Binding ShowsSearchBar, Converter={StaticResource BoolToVisibility}}">
+                <DockPanel>
+                    <c:Icon DockPanel.Dock="Left" Data="{StaticResource IconSearch}" Size="16" Foreground="{DynamicResource AccentHiBrush}" Margin="0,0,10,0"/>
+                    <Button DockPanel.Dock="Right" Style="{DynamicResource BtnIcon}" Command="{Binding ClearSearchCommand}" Focusable="False"
+                            ToolTip="Dejar la búsqueda (Esc)" AutomationProperties.Name="Dejar la búsqueda">
+                        <c:Icon Data="{StaticResource IconClose}" Size="13"/>
+                    </Button>
+                    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,6,0" FontSize="12" Foreground="{DynamicResource MutedBrush}"
+                               Text="{Binding SearchHint}"/>
+                    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0" FontSize="13" FontWeight="SemiBold"
+                               Foreground="{DynamicResource Fg2Brush}" Text="{Binding SearchResult}"/>
+                    <Grid VerticalAlignment="Center">
+                        <TextBlock Text="Escribe el nombre de una serie…" FontSize="16" Foreground="{DynamicResource MutedBrush}"
+                                   Visibility="{Binding IsSearching, Converter={StaticResource InverseBoolToVisibility}}"/>
+                        <TextBlock FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource FgBrush}" TextTrimming="CharacterEllipsis"
+                                   AutomationProperties.Name="Búsqueda">
+                            <Run Text="{Binding SearchText, Mode=OneWay}"/><Run Text="▏" Foreground="{DynamicResource AccentHiBrush}"/>
+                        </TextBlock>
+                    </Grid>
+                </DockPanel>
+            </Border>
+        </DockPanel>
+
+        <!-- Sin series -->
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420"
+                    Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}">
+            <c:Icon Data="{StaticResource IconTv}" Size="44" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center"/>
+            <TextBlock Foreground="{DynamicResource FgBrush}" FontFamily="{DynamicResource DisplayFont}" FontSize="22" FontWeight="Bold"
+                       HorizontalAlignment="Center" Margin="0,14,0,6" Text="Todavía no hay series"/>
+            <TextBlock Foreground="{DynamicResource Fg2Brush}" TextAlignment="Center" TextWrapping="Wrap"
+                       Text="Cuando agregues series aparecerán aquí, listas para ver."/>
+            <Button Style="{DynamicResource Btn}" Margin="0,18,0,0" HorizontalAlignment="Center" Content="Volver" Command="{Binding ExitCommand}"/>
+        </StackPanel>
+
+        <!-- Error de carga -->
+        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource BadBrush}" TextWrapping="Wrap" MaxWidth="520"
+                   Text="{Binding LoadError}" Visibility="{Binding LoadError, Converter={StaticResource NotNullToVisibility}}"/>
+
+        <!-- El vídeo, encima de todo mientras se mira (al ir al menú se oculta: queda en pausa y difuminado detrás) -->
+        <ContentControl Content="{Binding ActiveView}" Focusable="False"/>
+    </Grid>
+</UserControl>

@@ -1,0 +1,20 @@
+root = true
+
+[*]
+end_of_line = crlf
+insert_final_newline = true
+indent_style = space
+indent_size = 4
+trim_trailing_whitespace = true
+
+# Con BOM para evitar el mojibake que hubo en DiskGate.cs y publish.ps1 (PowerShell 5.1 lee sin BOM como ANSI).
+[*.{cs,xaml,ps1,psm1}]
+charset = utf-8-bom
+
+[*.{csproj,props,targets,slnx,json,xml,md,html,iss}]
+charset = utf-8
+indent_size = 2
+
+[*.cs]
+csharp_style_namespace_declarations = file_scoped:warning
+dotnet_sort_system_directives_first = true

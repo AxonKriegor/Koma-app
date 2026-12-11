@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Sistema de diseño común (tokens, temas claro/oscuro, controles) y servicios de interfaz. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Koma.UI</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Manrope, Figtree y JetBrains Mono (licencia OFL), incrustadas: pack://application:,,,/Koma.UI;component/Assets/Fonts/ -->
+    <Resource Include="Assets\Fonts\*.ttf" />
+    <None Include="Assets\Fonts\OFL-*.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Logo M2 (decisión D-14), copiado de .docs\Lluvia de Ideas\logo-final: pack://application:,,,/Koma.UI;component/Assets/Logo/
+         Los .xaml (KomaSimbolo y los logotipos) se compilan como Page y los fusiona Themes/Koma.xaml. -->
+    <Resource Include="Assets\Logo\*.svg" />
+    <Resource Include="Assets\Logo\koma.ico" />
+    <Resource Include="Assets\Logo\png\*.png" />
+  </ItemGroup>
+</Project>

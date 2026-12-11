@@ -1,0 +1,49 @@
+<UserControl x:Class="Koma.App.Shell.HelpScreenView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Koma.UI.Controls;assembly=Koma.UI"
+             xmlns:shell="clr-namespace:Koma.App.Shell">
+    <!-- Sistema › Preguntas frecuentes: secciones con preguntas que se despliegan. -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <StackPanel MaxWidth="820" Margin="{DynamicResource PagePadding}">
+            <TextBlock Text="AYUDA" Style="{StaticResource Eyebrow}" FontWeight="Bold"/>
+            <TextBlock Text="Preguntas frecuentes" Style="{StaticResource H1}" Margin="0,6,0,18"/>
+            <ItemsControl ItemsSource="{Binding Sections}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type shell:FaqSection}">
+                        <StackPanel Margin="0,0,0,18">
+                            <TextBlock Text="{Binding Title}" Style="{StaticResource H2}" Margin="0,0,0,8"/>
+                            <Border Style="{StaticResource Card}" Padding="0">
+                                <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type shell:FaqItem}">
+                                            <Border x:Name="Row" BorderBrush="{DynamicResource LineSoftBrush}" BorderThickness="0,0,0,1">
+                                                <StackPanel>
+                                                    <Button Style="{StaticResource PlainButton}" Command="{Binding ToggleCommand}" HorizontalAlignment="Stretch"
+                                                            HorizontalContentAlignment="Stretch" AutomationProperties.Name="{Binding Question}">
+                                                        <DockPanel Margin="18,14">
+                                                            <Path x:Name="Chevron" DockPanel.Dock="Right" Data="M0,3 L5,8 L10,3" Width="10" Height="10" Stroke="{DynamicResource MutedBrush}"
+                                                                  StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                                            <TextBlock Text="{Binding Question}" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource FgBrush}"/>
+                                                        </DockPanel>
+                                                    </Button>
+                                                    <TextBlock x:Name="Answer" Text="{Binding Answer}" Style="{StaticResource Body}" Margin="18,0,46,16" Visibility="Collapsed"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding IsOpen}" Value="True">
+                                                    <Setter TargetName="Answer" Property="Visibility" Value="Visible"/>
+                                                    <Setter TargetName="Chevron" Property="Data" Value="M0,7 L5,2 L10,7"/>
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Border>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

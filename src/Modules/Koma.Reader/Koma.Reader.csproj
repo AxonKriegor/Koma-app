@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Lector de cómics: ventana propia en su propio proceso (Koma.exe con el argumento reader). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Koma.Contracts\Koma.Contracts.csproj" />
+    <ProjectReference Include="..\..\Koma.Core\Koma.Core.csproj" />
+    <ProjectReference Include="..\..\Koma.Cbz\Koma.Cbz.csproj" />
+    <ProjectReference Include="..\..\Koma.Formats\Koma.Formats.csproj" />
+    <ProjectReference Include="..\..\Koma.Hosting\Koma.Hosting.csproj" />
+    <ProjectReference Include="..\..\Koma.UI\Koma.UI.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- El código fuente del sombreador (su código objeto va en PageFilterEffect.cs). -->
+    <None Include="Rendering\PageFilter.hlsl" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Koma.Reader.Tests" />
+  </ItemGroup>
+</Project>

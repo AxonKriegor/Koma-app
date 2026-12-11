@@ -1,0 +1,114 @@
+{
+  "_comentario": "ZonaTMO: selectores y reglas de extracción (traslado de config/sources/zonatmo.php de la versión 1.x). Si el sitio cambia su HTML, se corrige aquí o en %LOCALAPPDATA%\\Koma\\sources\\zonatmo.json sin recompilar. Las expresiones regulares mantienen el formato PCRE (#...#i, /.../u).",
+  "id": "zonatmo",
+  "name": "ZonaTMO",
+  "domains": ["zonatmo.org", "www.zonatmo.org", "zonatmo.com", "www.zonatmo.com"],
+  "canonical_host": "zonatmo.org",
+  "url_patterns": {
+    "chapter": ["#^/view_uploads/(?<id>\\d+)/?$#"],
+    "manga": ["#^/library/(?<type>[a-z0-9_\\-]+)/(?<id>\\d+)/(?<slug>[^/]+)/?$#i"]
+  },
+  "image_hosts": ["/(^|\\.)zonatmo\\.(org|com)$/i"],
+  "image_headers": { "Referer": "{chapter_url}" },
+  "error_markers": ["<title>Just a moment", "cf-chl-", "challenge-platform/h/b/orchestrate", "Attention Required! | Cloudflare"],
+  "chapter": {
+    "viewer_container": [
+      "//*[@id='reader-wrap']",
+      "//*[contains(concat(' ', normalize-space(@class), ' '), ' reader-wrap ')]",
+      "//*[contains(@class, 'viewer-container')]"
+    ],
+    "page_strategies": [
+      { "name": "reader_wraps", "type": "xpath", "items": "//*[contains(concat(' ', normalize-space(@class), ' '), ' reader-img-wrap ')]", "image": ".//img[1]", "index_attr": "data-page" },
+      { "name": "reader_images", "type": "xpath", "items": "//img[contains(concat(' ', normalize-space(@class), ' '), ' reader-image ')]", "image": ".", "index_from_alt": "/(?:P[áa]gina|Page|P[áa]g\\.?)\\s*(\\d+)/iu" },
+      { "name": "viewer_container", "type": "xpath", "items": "//*[@id='reader-wrap']//img | //*[contains(@class, 'viewer-container')]//img", "image": "." },
+      { "name": "script_arrays", "type": "script", "exclude_assignments": ["nextUrls", "prevUrls", "nextChapterImages"] },
+      { "name": "raw_regex", "type": "regex", "patterns": [
+          "#https?://[a-z0-9.\\-]+/chapters/\\d+/[^\"'\\s<>()]+\\.(?:webp|jpe?g|png|gif|avif)#i",
+          "#https?://[a-z0-9.\\-]+/i/\\d+-[0-9a-f]{8,}#i"
+      ] }
+    ],
+    "image_attributes": ["data-src", "data-original", "data-lazy-src", "data-url", "src"],
+    "placeholder_src_regex": "#^(data:|about:blank)|/(loading|placeholder|spinner|blank|lazy)\\.(gif|png|svg|webp)#i",
+    "title_xpath": "//title",
+    "title_regex": "/^(?<manga>.+?)\\s+[—–-]\\s+Cap(?:\\.|[íi]tulo)\\s*(?<chapter>[^:—–]+?)(?:\\s*:\\s*(?<title>.+?))?\\s+[—–-]\\s+ZonaTMO\\s*$/u",
+    "description_xpath": "//meta[@name='description']/@content",
+    "description_regex": "/Cap[íi]tulo\\s+(?<chapter>\\S+)\\s+de\\s+(?<manga>.+?)\\s+online/u",
+    "script_vars": {
+      "chapter_number": ["/\\bCHAPTER_NUM\\s*=\\s*[\"']([^\"']+)[\"']/", "/\\bCHAPTER_L\\s*=\\s*[\"']([^\"']+)[\"']/"],
+      "manga_id": ["/\\bMANGA_ID(?:_L)?\\s*=\\s*[\"']?(\\d+)/"],
+      "total_pages": ["/\\bTOTAL_PAGES\\s*=\\s*(\\d+)/"],
+      "prev_url": ["/\\bPREV_URL\\s*=\\s*[\"']([^\"']*)[\"']/"],
+      "next_url": ["/\\bNEXT_URL\\s*=\\s*[\"']([^\"']*)[\"']/"]
+    },
+    "page_counter_xpath": "//*[@id='page-counter']",
+    "page_counter_regex": "#/\\s*(\\d+)#",
+    "upload_id_xpath": "//*[@data-chapter-id]/@data-chapter-id",
+    "manga_link_xpath": [
+      "//a[@title='Volver al manga'][contains(@href, '/library/')]/@href",
+      "//a[contains(@class, 'btn-rh')][contains(@href, '/library/')]/@href"
+    ],
+    "current_item_xpath": "//a[contains(concat(' ', normalize-space(@class), ' '), ' current ')][contains(@href, '/view_uploads/')]",
+    "current_item_regex": "/^Cap(?:\\.|[íi]tulo)\\s*(?<chapter>[^—–]+?)\\s*(?:[—–]\\s*(?<title>.+))?$/u",
+    "placeholder_title_regex": "/^(Cap(?:\\.|[íi]tulo)?\\s*)?[\\d.,]+$/iu"
+  },
+  "catalog": {
+    "browse_path": "/biblioteca",
+    "browse_headers": { "Accept": "application/json", "X-Requested-With": "XMLHttpRequest" },
+    "json_html_key": "html",
+    "page_size": 24,
+    "params": {
+      "title": "title", "filter_by": "filter_by", "type": "type", "demography": "demography", "status": "status",
+      "order_item": "order_item", "order_dir": "order_dir", "genres": "genders[]", "exclude_genres": "exclude_genders[]", "page": "page"
+    },
+    "items": "//div[contains(concat(' ', normalize-space(@class), ' '), ' element ')][@data-identifier]",
+    "id_attr": "data-identifier",
+    "link": ".//a[contains(@href, '/library/')]/@href",
+    "title": [".//h4/@title", ".//h4"],
+    "cover": [".//img/@src", ".//*[@data-bg]/@data-bg"],
+    "type": ".//*[contains(@class, 'book-type')]",
+    "score": ".//*[contains(@class, 'score')]//span",
+    "status": ".//*[contains(@class, 'book-meta-status')]",
+    "chapters": ".//*[contains(@class, 'book-meta-item')]",
+    "demography": ".//*[contains(@class, 'demography')]",
+    "mature": ".//*[contains(@class, 'book-meta-mature')]",
+    "next": "//a[@rel='next']/@href",
+    "prev": "//a[@rel='prev']/@href",
+    "filter_selects": { "type": "type", "demography": "demography", "status": "status", "order_item": "order_item_select", "order_dir": "order_dir_select", "filter_by": "order_field_select" },
+    "genre_inputs": "//input[@name='genders[]']",
+    "sitemap_path": "/sitemap-mangas.xml",
+    "latest_path": "/ultimas-subidas",
+    "latest_items": "//*[contains(concat(' ', normalize-space(@class), ' '), ' upload-file-row ')]",
+    "latest_title": ".//h4",
+    "latest_type": ".//*[contains(@class, 'book-type')]",
+    "latest_age": ".//*[contains(@class, 'upload_time')]",
+    "latest_scan": ".//*[contains(@class, 'uploaded_by')]",
+    "latest_chapter": ".//*[contains(@class, 'chapter-number')]//*[contains(@class, 'number')]",
+    "latest_cover_regex": "#url\\('([^']+)'\\)#"
+  },
+  "manga": {
+    "title_xpath": ["//h1[contains(@class, 'element-title')]", "//meta[@property='og:title']/@content"],
+    "title_cleanup_regex": "/^Ver\\s+|\\s+Online\\s+Gratis.*$/iu",
+    "type_xpath": ["//h1[contains(@class, 'book-type')]"],
+    "cover_xpath": ["//img[contains(@class, 'book-thumbnail')]/@src", "//meta[@property='og:image']/@content"],
+    "description_xpath": ["//p[contains(@class, 'element-description')]"],
+    "status_xpath": ["//span[contains(@class, 'book-status')]"],
+    "demography_xpath": ["(//*[contains(concat(' ', normalize-space(@class), ' '), ' demography ')])[1]"],
+    "genres_xpath": "//*[contains(@class, 'element-header-content-text')]//a[contains(@href, '/tag/')]",
+    "synonyms_xpath": "//span[contains(@class, 'syn-badge')]",
+    "authors_xpath": "//span[.//i[contains(@class, 'fa-pen-nib')]]//a",
+    "artists_xpath": "//span[.//i[contains(@class, 'fa-paint-brush')]]//a",
+    "chapter_items_xpath": [
+      "//ul[contains(concat(' ', normalize-space(@class), ' '), ' list-chapters ')]/li[@data-chapter-number]",
+      "//ul[@id='chapters-list' or @id='chapters-hidden']/li[@data-chapter-number]",
+      "//li[contains(@class, 'upload-link')][@data-chapter-number]",
+      "//li[contains(@class, 'upload-link')]"
+    ],
+    "chapter_number_attr": "data-chapter-number",
+    "chapter_label_xpath": ".//*[contains(@class, 'chapter-number')]",
+    "chapter_label_regex": "/Cap[íi]tulo\\s+(?<chapter>[\\d.,]+)/u",
+    "version_link_xpath": ".//a[contains(@href, '/view_uploads/')]",
+    "version_scan_xpath": "../descendant::a[contains(@href, '/groups/')]",
+    "version_date_xpath": "../descendant::*[contains(@class, 'text-muted')]",
+    "version_date_regex": "#(?<d>\\d{1,2})/(?<m>\\d{1,2})/(?<y>\\d{4})#"
+  }
+}

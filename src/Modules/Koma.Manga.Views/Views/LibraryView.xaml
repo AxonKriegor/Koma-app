@@ -1,0 +1,181 @@
+﻿<UserControl x:Class="Koma.Manga.Views.Views.LibraryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Koma.UI.Controls;assembly=Koma.UI"
+             Style="{DynamicResource Page}" AllowDrop="True" DragOver="OnDragOver" Drop="OnDrop">
+    <!-- Mi Biblioteca y Listas: todos los mangas (descargados o copiados a mano) con su ficha; chips de estado y tipo,
+         búsqueda, orden, etiqueta y género; la vista en cuadrícula, carrusel (CoverFlow) o estante de lomos; paginado por
+         el módulo («Cargar más»). Se le pueden soltar carpetas y cómics: se copian a la biblioteca. -->
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Koma.UI;component/Themes/Converters.xaml"/>
+                <ResourceDictionary Source="/Koma.UI;component/Themes/Icons.xaml"/>
+                <ResourceDictionary Source="/Koma.Manga.Views;component/Themes/MangaLibrary.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <DockPanel Margin="{DynamicResource PagePadding}">
+        <!-- Cabecera -->
+        <Grid DockPanel.Dock="Top" Margin="0,0,0,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Style="{DynamicResource H1}" Text="{Binding Title}"/>
+                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                    <TextBlock Style="{DynamicResource Muted}" Text="{Binding Subtitle}" VerticalAlignment="Center"/>
+                    <Button Style="{DynamicResource BtnLink}" Margin="14,0,0,0" VerticalAlignment="Center" Content="{Binding ReadyText}" Command="{Binding GoToReadyCommand}"
+                            ToolTip="Las series terminadas y archivadas" Visibility="{Binding HasReady, Converter={StaticResource BoolToVisibility}}"/>
+                    <TextBlock Style="{DynamicResource Muted}" Margin="14,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentHiBrush}"
+                               Text="{Binding Busy}" Visibility="{Binding IsWorking, Converter={StaticResource BoolToVisibility}}"/>
+                </StackPanel>
+            </StackPanel>
+            <WrapPanel Grid.Column="1" VerticalAlignment="Top" HorizontalAlignment="Right">
+                <Border Style="{DynamicResource SegmentHost}" Margin="0,0,10,0">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Style="{DynamicResource Segment}" GroupName="LibraryMode" ToolTip="Cuadrícula" AutomationProperties.Name="Cuadrícula"
+                                     IsChecked="{Binding ViewMode, Converter={StaticResource EqualsTo}, ConverterParameter=grid}">
+                            <c:Icon Data="{StaticResource IconGrid}" Size="14"/>
+                        </RadioButton>
+                        <RadioButton Style="{DynamicResource Segment}" GroupName="LibraryMode" ToolTip="Carrusel" AutomationProperties.Name="Carrusel"
+                                     IsChecked="{Binding ViewMode, Converter={StaticResource EqualsTo}, ConverterParameter=carousel}">
+                            <c:Icon Data="{StaticResource IconCarousel}" Size="14"/>
+                        </RadioButton>
+                        <RadioButton Style="{DynamicResource Segment}" GroupName="LibraryMode" ToolTip="Estante" AutomationProperties.Name="Estante"
+                                     IsChecked="{Binding ViewMode, Converter={StaticResource EqualsTo}, ConverterParameter=shelf}">
+                            <c:Icon Data="{StaticResource IconBookshelf}" Size="14"/>
+                        </RadioButton>
+                    </StackPanel>
+                </Border>
+                <!-- Desde el disco: se copia a la carpeta de la biblioteca y aparece con su ficha -->
+                <Button Style="{DynamicResource Btn}" Margin="0,0,8,0" Command="{Binding AddFolderCommand}"
+                        Visibility="{Binding IsReady, Converter={StaticResource InverseBoolToVisibility}}"
+                        ToolTip="Copia una carpeta de manga (o una con varios) a tu biblioteca">
+                    <StackPanel Orientation="Horizontal">
+                        <c:Icon Data="{StaticResource IconFolder}" Size="14" Margin="0,0,6,0"/>
+                        <TextBlock Text="Agregar carpeta…"/>
+                    </StackPanel>
+                </Button>
+                <Button Style="{DynamicResource Btn}" Margin="0,0,8,0" Command="{Binding AddComicsCommand}"
+                        Visibility="{Binding IsReady, Converter={StaticResource InverseBoolToVisibility}}"
+                        ToolTip="Copia cómics sueltos (CBZ, CBR, 7z, PDF…) a la carpeta de su serie">
+                    <StackPanel Orientation="Horizontal">
+                        <c:Icon Data="{StaticResource IconDownload}" Size="14" Margin="0,0,6,0"/>
+                        <TextBlock Text="Agregar cómics…"/>
+                    </StackPanel>
+                </Button>
+                <!-- De una página: Añadir (pegar la URL) -->
+                <Button Style="{DynamicResource BtnPrimary}" Margin="0,0,8,0" Command="{Binding GoToAddCommand}" ToolTip="Descargar un manga de una página">
+                    <StackPanel Orientation="Horizontal">
+                        <c:Icon Data="{StaticResource IconPlus}" Size="14" Margin="0,0,6,0" Foreground="{DynamicResource OnAccentBrush}"/>
+                        <TextBlock Text="Añadir"/>
+                    </StackPanel>
+                </Button>
+                <Button Style="{DynamicResource BtnIcon}" ToolTip="Más acciones" AutomationProperties.Name="Más acciones" Click="OnMoreClick">
+                    <c:Icon Data="{StaticResource IconDots}" Size="16"/>
+                    <Button.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="Buscar carátulas en AniList" Command="{Binding FillAniListCommand}"/>
+                            <MenuItem Header="Actualizar catálogos" Command="{Binding SyncCatalogsCommand}"/>
+                            <Separator/>
+                            <MenuItem Header="Abrir en el Explorador" Command="{Binding ShowInExplorerCommand}"/>
+                            <MenuItem Header="Abrir otro archivo…" Command="{Binding OpenOtherFileCommand}"/>
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
+            </WrapPanel>
+        </Grid>
+
+        <!-- Filtros -->
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+            <WrapPanel>
+                <RadioButton Style="{DynamicResource Chip}" GroupName="LibraryStatus" Content="Todas" IsChecked="{Binding StatusFilter, Converter={StaticResource EqualsTo}, ConverterParameter=all}"/>
+                <RadioButton Style="{DynamicResource Chip}" GroupName="LibraryStatus" Content="Leyendo" IsChecked="{Binding StatusFilter, Converter={StaticResource EqualsTo}, ConverterParameter=Reading}"/>
+                <RadioButton Style="{DynamicResource Chip}" GroupName="LibraryStatus" Content="Pendiente" IsChecked="{Binding StatusFilter, Converter={StaticResource EqualsTo}, ConverterParameter=Planned}"/>
+                <RadioButton Style="{DynamicResource Chip}" GroupName="LibraryStatus" Content="En pausa" IsChecked="{Binding StatusFilter, Converter={StaticResource EqualsTo}, ConverterParameter=OnHold}"/>
+                <RadioButton Style="{DynamicResource Chip}" GroupName="LibraryStatus" Content="Completada" IsChecked="{Binding StatusFilter, Converter={StaticResource EqualsTo}, ConverterParameter=Completed}"/>
+                <RadioButton Style="{DynamicResource Chip}" GroupName="LibraryStatus" Content="Abandonada" IsChecked="{Binding StatusFilter, Converter={StaticResource EqualsTo}, ConverterParameter=Dropped}"/>
+                <Rectangle Width="1" Height="20" Margin="6,0,12,0" Fill="{DynamicResource LineBrush}"/>
+                <RadioButton Style="{DynamicResource Chip}" GroupName="LibraryKind" Content="Todos" IsChecked="{Binding KindFilter, Converter={StaticResource EqualsTo}, ConverterParameter=all}"/>
+                <RadioButton Style="{DynamicResource Chip}" GroupName="LibraryKind" Content="Manga" IsChecked="{Binding KindFilter, Converter={StaticResource EqualsTo}, ConverterParameter=Manga}"/>
+                <RadioButton Style="{DynamicResource Chip}" GroupName="LibraryKind" Content="Manhwa" IsChecked="{Binding KindFilter, Converter={StaticResource EqualsTo}, ConverterParameter=Manhwa}"/>
+                <RadioButton Style="{DynamicResource Chip}" GroupName="LibraryKind" Content="Manhua" IsChecked="{Binding KindFilter, Converter={StaticResource EqualsTo}, ConverterParameter=Manhua}"/>
+            </WrapPanel>
+            <WrapPanel Margin="0,10,0,0">
+                <TextBox Style="{DynamicResource SearchBox}" Width="240" Margin="0,0,10,0" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=300}"
+                         Tag="Filtrar por título…" AutomationProperties.Name="Filtrar por título"/>
+                <ComboBox Width="160" Margin="0,0,6,0" ItemsSource="{Binding SortOptions}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                          SelectedValue="{Binding Sort}" AutomationProperties.Name="Orden"/>
+                <CheckBox Style="{DynamicResource Switch}" VerticalAlignment="Center" Margin="4,0,14,0" IsChecked="{Binding Descending}" Content="Descendente"/>
+                <ComboBox Width="170" Margin="0,0,10,0" ItemsSource="{Binding TagOptions}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                          SelectedValue="{Binding TagId}" AutomationProperties.Name="Etiqueta"/>
+                <ComboBox Width="170" Margin="0,0,10,0" ItemsSource="{Binding GenreOptions}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                          SelectedValue="{Binding GenreId}" AutomationProperties.Name="Género"/>
+                <CheckBox Style="{DynamicResource Switch}" VerticalAlignment="Center" Margin="0,0,10,0" IsChecked="{Binding OnlyPending}" Content="Solo con pendientes"/>
+                <Button Style="{DynamicResource BtnLink}" VerticalAlignment="Center" Content="Quitar filtros" Command="{Binding ClearFiltersCommand}"
+                        Visibility="{Binding HasFilters, Converter={StaticResource BoolToVisibility}}"/>
+            </WrapPanel>
+        </StackPanel>
+
+        <Border DockPanel.Dock="Top" Style="{DynamicResource Note}" Margin="0,0,0,12" Visibility="{Binding LoadError, Converter={StaticResource NotNullToVisibility}}">
+            <TextBlock Foreground="{DynamicResource BadBrush}" TextWrapping="Wrap" Text="{Binding LoadError}"/>
+        </Border>
+
+        <Grid>
+            <TextBlock Style="{DynamicResource Muted}" Margin="0,30" HorizontalAlignment="Center" TextWrapping="Wrap" Text="{Binding EmptyText}"
+                       Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}"/>
+
+            <!-- Cuadrícula -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          Visibility="{Binding ViewMode, Converter={StaticResource EqualsToVisibility}, ConverterParameter=grid}">
+                <StackPanel>
+                    <ItemsControl ItemsSource="{Binding Cards}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{DynamicResource PlainButton}" AutomationProperties.Name="{Binding AutomationName}" ToolTip="Abrir la ficha"
+                                        Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                                    <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource SeriesCardTemplate}"/>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Style="{DynamicResource Btn}" HorizontalAlignment="Center" Margin="0,8,0,20" Content="{Binding MoreText}" Command="{Binding LoadMoreCommand}"
+                            Visibility="{Binding HasMore, Converter={StaticResource BoolToVisibility}}"/>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Carrusel -->
+            <DockPanel Visibility="{Binding ViewMode, Converter={StaticResource EqualsToVisibility}, ConverterParameter=carousel}">
+                <StackPanel DockPanel.Dock="Bottom" HorizontalAlignment="Center" Margin="0,10,0,0">
+                    <TextBlock Style="{DynamicResource H2}" HorizontalAlignment="Center" Text="{Binding SelectedCard.Title}"/>
+                    <TextBlock Style="{DynamicResource Muted}" HorizontalAlignment="Center" Text="{Binding SelectedCard.Subtitle}"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
+                        <Button Style="{DynamicResource BtnPrimary}" Margin="0,0,8,0" Content="Continuar" Command="{Binding ContinueCommand}" CommandParameter="{Binding SelectedCard}"/>
+                        <Button Style="{DynamicResource Btn}" Content="Abrir la ficha" Command="{Binding OpenCommand}" CommandParameter="{Binding SelectedCard}"/>
+                        <Button Style="{DynamicResource Btn}" Margin="8,0,0,0" Content="{Binding MoreText}" Command="{Binding LoadMoreCommand}"
+                                Visibility="{Binding HasMore, Converter={StaticResource BoolToVisibility}}"/>
+                    </StackPanel>
+                </StackPanel>
+                <Border Background="{DynamicResource CarouselGlowBrush}" MinHeight="360">
+                    <c:CoverFlow ItemsSource="{Binding Cards}" ItemTemplate="{StaticResource CoverFlowItemTemplate}" SelectedIndex="{Binding SelectedIndex}"
+                                 ActivateCommand="{Binding OpenCommand}" AutomationProperties.Name="Carrusel de portadas"/>
+                </Border>
+            </DockPanel>
+
+            <!-- Estante -->
+            <ScrollViewer x:Name="ShelfScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          Visibility="{Binding ViewMode, Converter={StaticResource EqualsToVisibility}, ConverterParameter=shelf}">
+                <StackPanel>
+                    <ItemsControl ItemsSource="{Binding ShelfRows}" ItemTemplate="{StaticResource BookshelfRowTemplate}" Focusable="False"
+                                  c:BookSpine.OpenRequested="OnSpineOpen"/>
+                    <Button Style="{DynamicResource Btn}" HorizontalAlignment="Center" Margin="0,14,0,20" Content="{Binding MoreText}" Command="{Binding LoadMoreCommand}"
+                            Visibility="{Binding HasMore, Converter={StaticResource BoolToVisibility}}"/>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </DockPanel>
+</UserControl>

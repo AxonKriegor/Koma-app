@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Paquete sparse de Koma (identidad sin copiar la app): solo registra el menú contextual de Windows 11. Los archivos
+  están en la carpeta de instalación (ExternalLocation). Es una plantilla: scripts\publish.ps1 cambia la versión
+  (0.0.0.0 por la de Directory.Build.props), agrega los logos en Assets y lo empaqueta y firma como Koma-menu.msix.
+  El Publisher tiene que ser exactamente el sujeto del certificado con que se firma (CN=Koma, D-07).
+  El Clsid es el de KomaRootCommand (src\Koma.App\Explorer\ExplorerCommands.cs).
+-->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+         xmlns:desktop4="http://schemas.microsoft.com/appx/manifest/desktop/windows10/4"
+         xmlns:desktop5="http://schemas.microsoft.com/appx/manifest/desktop/windows10/5"
+         xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap uap10 desktop4 desktop5 com rescap">
+  <Identity Name="Koma.MenuContextual" Publisher="CN=Koma" Version="0.0.0.0" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>Koma</DisplayName>
+    <PublisherDisplayName>Axon Kriegor</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <uap10:AllowExternalContent>true</uap10:AllowExternalContent>
+  </Properties>
+  <Resources>
+    <Resource Language="es-es" />
+  </Resources>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.22000.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+    <rescap:Capability Name="unvirtualizedResources" />
+  </Capabilities>
+  <Applications>
+    <Application Id="Koma" Executable="Koma.exe" uap10:TrustLevel="mediumIL" uap10:RuntimeBehavior="win32App">
+      <uap:VisualElements AppListEntry="none" DisplayName="Koma" Description="Manga, series y CBZ"
+                          BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" />
+      <Extensions>
+        <desktop4:Extension Category="windows.fileExplorerContextMenus">
+          <desktop4:FileExplorerContextMenus>
+            <desktop5:ItemType Type="Directory">
+              <desktop5:Verb Id="Koma" Clsid="ACF9865D-A01B-4891-86D8-4465D0B9403F" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type="Directory\Background">
+              <desktop5:Verb Id="Koma" Clsid="ACF9865D-A01B-4891-86D8-4465D0B9403F" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type="*">
+              <desktop5:Verb Id="Koma" Clsid="ACF9865D-A01B-4891-86D8-4465D0B9403F" />
+            </desktop5:ItemType>
+          </desktop4:FileExplorerContextMenus>
+        </desktop4:Extension>
+        <!-- Koma.exe misma responde el menú (sin ventana, termina sola): no hace falta nada más instalado. -->
+        <com:Extension Category="windows.comServer">
+          <com:ComServer>
+            <com:ExeServer Executable="Koma.exe" Arguments="--menu-server" DisplayName="Koma, menú contextual">
+              <com:Class Id="ACF9865D-A01B-4891-86D8-4465D0B9403F" DisplayName="Koma" />
+            </com:ExeServer>
+          </com:ComServer>
+        </com:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+</Package>

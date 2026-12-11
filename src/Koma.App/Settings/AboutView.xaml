@@ -1,0 +1,105 @@
+﻿<UserControl x:Class="Koma.App.Settings.AboutView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:set="clr-namespace:Koma.App.Settings">
+    <!-- Ajustes › Acerca de -->
+    <StackPanel>
+        <Border Style="{StaticResource Card}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="1">
+                    <!-- Logotipo del tema (símbolo M2, «Koma» y «コマ»; ThemeService lo cambia con el tema) -->
+                    <Image Source="{DynamicResource KomaLogotipo}" Height="52" HorizontalAlignment="Left" Stretch="Uniform" AutomationProperties.Name="Koma"/>
+                    <!-- D-15: el crédito, pequeño y en texto secundario, sin competir con el logotipo -->
+                    <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="2,4,0,0" Text="Desarrollada por Axon Kriegor"/>
+                    <TextBlock Text="{Binding Version}" Style="{StaticResource Muted}" FontSize="13" Margin="0,8,0,8"/>
+                    <TextBlock Style="{StaticResource Body}"
+                               Text="コマ: la viñeta del manga y el fotograma del anime. Manga, series, lector y herramientas en una sola app."/>
+                    <WrapPanel Margin="0,14,0,0">
+                        <Button Style="{StaticResource Btn}" Height="30" FontSize="12.5" Content="Abrir la carpeta de datos" Command="{Binding OpenDataCommand}" Margin="0,0,8,6"/>
+                        <Button Style="{StaticResource Btn}" Height="30" FontSize="12.5" Content="Abrir los registros" Command="{Binding OpenLogsCommand}" Margin="0,0,8,6"/>
+                        <Button Style="{StaticResource Btn}" Height="30" FontSize="12.5" Content="Código fuente" Command="{Binding OpenSourceCommand}" Margin="0,0,8,6"/>
+                        <Button Style="{StaticResource Btn}" Height="30" FontSize="12.5" Content="Licencia" Command="{Binding OpenLicenseCommand}" Margin="0,0,8,6"/>
+                        <Button Style="{StaticResource Btn}" Height="30" FontSize="12.5" Content="Avisos de terceros" Command="{Binding OpenNoticesCommand}" Margin="0,0,8,6"/>
+                    </WrapPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Actualizaciones: la última versión publicada, descargarla e instalarla (Updates\UpdatesViewModel) -->
+        <Border Style="{StaticResource Card}" Margin="0,16,0,0" DataContext="{Binding Updates}">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Actualizaciones" Style="{StaticResource H2}"/>
+                        <TextBlock Text="{Binding Status}" Style="{StaticResource Muted}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <CheckBox Grid.Column="1" Style="{StaticResource Switch}" IsChecked="{Binding CheckAtStartup}" Content="Buscar al iniciar" VerticalAlignment="Top"/>
+                </Grid>
+
+                <ProgressBar Style="{DynamicResource Bar}" Height="4" Margin="0,12,0,0" Maximum="1" Value="{Binding Progress, Mode=OneWay}"
+                             Visibility="{Binding Downloading, Converter={StaticResource BoolToVisibility}}"/>
+
+                <!-- Lo que trae la versión nueva (las notas del CHANGELOG) -->
+                <Border BorderBrush="{DynamicResource LineSoftBrush}" BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="0,12,0,0"
+                        Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding AvailableTitle}" Foreground="{DynamicResource FgBrush}" FontSize="15" FontWeight="SemiBold"/>
+                        <ScrollViewer MaxHeight="220" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto">
+                            <TextBlock Text="{Binding Available.Notes}" Style="{StaticResource Body}" FontSize="13" TextWrapping="Wrap"/>
+                        </ScrollViewer>
+                    </StackPanel>
+                </Border>
+
+                <WrapPanel Margin="0,14,0,0">
+                    <Button Style="{StaticResource BtnPrimary}" Height="30" FontSize="12.5" Content="Descargar e instalar" Command="{Binding InstallCommand}" Margin="0,0,8,6"
+                            Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVisibility}}"/>
+                    <Button Style="{StaticResource Btn}" Height="30" FontSize="12.5" Content="Buscar actualizaciones" Command="{Binding CheckCommand}" Margin="0,0,8,6"/>
+                    <Button Style="{StaticResource Btn}" Height="30" FontSize="12.5" Content="Ver todas las versiones" Command="{Binding OpenPageCommand}" Margin="0,0,8,6"/>
+                    <Button Style="{StaticResource BtnGhost}" Height="30" FontSize="12.5" Content="No avisar de esta versión" Command="{Binding IgnoreCommand}" Margin="0,0,8,6"
+                            Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVisibility}}"/>
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+            <StackPanel>
+                <TextBlock Text="Detalles" Style="{StaticResource H2}" Margin="0,0,0,10"/>
+                <ItemsControl ItemsSource="{Binding Facts}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type set:AboutFact}">
+                            <Border BorderBrush="{DynamicResource LineSoftBrush}" BorderThickness="0,1,0,0" Padding="0,9">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="200"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Label}" Style="{StaticResource Muted}" FontSize="13" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="Value" Grid.Column="1" Text="{Binding Value}" Foreground="{DynamicResource FgBrush}" TextWrapping="Wrap"/>
+                                </Grid>
+                            </Border>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding Mono}" Value="True">
+                                    <Setter TargetName="Value" Property="FontFamily" Value="{DynamicResource MonoFont}"/>
+                                    <Setter TargetName="Value" Property="FontSize" Value="12.5"/>
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Note}" Margin="0,16,0,0">
+            <TextBlock Style="{StaticResource Muted}" FontSize="13"
+                       Text="Koma es software libre, con licencia MIT. Incluye componentes de terceros con sus propias licencias (en «Avisos de terceros»), entre ellos las fuentes Manrope, Figtree y JetBrains Mono (SIL Open Font License). Koma no envía nada a internet salvo las consultas a las fuentes y servicios de metadatos que tú uses, y la búsqueda de actualizaciones (si está activa)."/>
+        </Border>
+    </StackPanel>
+</UserControl>

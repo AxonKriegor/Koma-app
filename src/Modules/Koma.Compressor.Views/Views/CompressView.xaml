@@ -1,0 +1,457 @@
+﻿<UserControl x:Class="Koma.Compressor.Views.Views.CompressView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Koma.UI.Controls;assembly=Koma.UI"
+             xmlns:vm="clr-namespace:Koma.Compressor.Views.ViewModels"
+             xmlns:contracts="clr-namespace:Koma.Contracts.Compressor;assembly=Koma.Contracts"
+             xmlns:v="clr-namespace:Koma.Compressor.Views.Views"
+             FontSize="13" AllowDrop="True" Drop="OnDrop" DragOver="OnDragOver">
+    <!-- Comprimir: cabecera con pestañas y acciones; lista, opciones y «En vivo» en
+         columnas (CompressView.UpdateColumns las acomoda según el ancho); pie con el resumen y «Crear CBZ». -->
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/Koma.UI;component/Themes/Converters.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="Section" TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                <Setter Property="FontSize" Value="11"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="Margin" Value="2,12,0,6"/>
+            </Style>
+            <Style x:Key="Small" TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                <Setter Property="FontSize" Value="12"/>
+            </Style>
+            <Style x:Key="Desc" TargetType="TextBlock" BasedOn="{StaticResource Small}">
+                <Setter Property="FontSize" Value="11.5"/>
+                <Setter Property="TextWrapping" Value="Wrap"/>
+                <Setter Property="Margin" Value="0,1,0,0"/>
+            </Style>
+            <!-- Sin BasedOn de los estilos de Koma.UI: la vista también se arma fuera de la app (pruebas). -->
+            <Style x:Key="Panel" TargetType="Border">
+                <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="CornerRadius" Value="14"/>
+                <Setter Property="Padding" Value="16"/>
+            </Style>
+            <!-- Pestaña de la cabecera -->
+            <Style x:Key="TabButton" TargetType="RadioButton">
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="Foreground" Value="{DynamicResource Fg2Brush}"/>
+                <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="RadioButton">
+                            <Border x:Name="Bd" CornerRadius="8" Padding="14,6" Background="Transparent">
+                                <ContentPresenter/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Surface3Brush}"/>
+                                </Trigger>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource AccentSoftTextBrush}"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <DockPanel Margin="16,12,16,14">
+        <!-- ============================================================ cabecera -->
+        <!-- Barra de borde a borde, separada del contenido por una línea -->
+        <Border DockPanel.Dock="Top" Margin="-16,-12,-16,14" Padding="16,9" Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
+            <DockPanel>
+                <Border DockPanel.Dock="Left" Width="42" Height="42" CornerRadius="11" Background="{DynamicResource AccentGradientBrush}" Margin="0,0,11,0">
+                    <c:Icon Data="{DynamicResource IconCompress}" Size="22" Foreground="{DynamicResource OnAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,24,0">
+                    <TextBlock Text="Compresor" FontFamily="{DynamicResource DisplayFont}" FontSize="17" FontWeight="Bold"/>
+                    <TextBlock Text="Comprimir y revisar mangas" Style="{StaticResource Small}" FontSize="11.5" Margin="0,-1,0,0"/>
+                </StackPanel>
+                <Border DockPanel.Dock="Left" Width="1" Background="{DynamicResource LineBrush}" Margin="0,4,18,4"/>
+                <!-- Pestañas: «Revisar» es su propia pantalla -->
+                <Border DockPanel.Dock="Left" CornerRadius="10" Background="{DynamicResource Surface2Brush}" Padding="3" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton x:Name="CompressTab" Style="{StaticResource TabButton}" GroupName="compressTab" IsChecked="True" AutomationProperties.Name="Comprimir">
+                            <StackPanel Orientation="Horizontal">
+                                <c:Icon Data="{DynamicResource IconCompress}" Size="15" Margin="0,0,7,0"/>
+                                <TextBlock Text="Comprimir" FontWeight="SemiBold"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource TabButton}" GroupName="compressTab" Command="{Binding ShowReviewCommand}" Click="OnReviewTab"
+                                     AutomationProperties.Name="Revisar">
+                            <StackPanel Orientation="Horizontal">
+                                <c:Icon Data="{DynamicResource IconScan}" Size="15" Margin="0,0,7,0"/>
+                                <TextBlock Text="Revisar" FontWeight="SemiBold"/>
+                            </StackPanel>
+                        </RadioButton>
+                    </StackPanel>
+                </Border>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{DynamicResource Btn}" Height="32" Padding="11,0" Margin="0,0,6,0" FontWeight="Normal" FontSize="13" Command="{Binding AddFoldersCommand}" IsEnabled="{Binding Idle}"
+                            ToolTip="Cada carpeta (o cada subcarpeta con imágenes) da un CBZ">
+                        <StackPanel Orientation="Horizontal">
+                            <c:Icon Data="{DynamicResource IconFolder}" Size="15" Margin="0,0,7,0" Foreground="{DynamicResource AccentSoftTextBrush}"/>
+                            <TextBlock Text="Carpetas…"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{DynamicResource Btn}" Height="32" Padding="11,0" Margin="0,0,6,0" FontWeight="Normal" FontSize="13" Command="{Binding AddFilesCommand}" IsEnabled="{Binding Idle}"
+                            ToolTip="CBZ ya hechos (para pasarlos a WebP o rehacerlos), PDF, .zip / .rar / .7z / .tar o imágenes sueltas">
+                        <StackPanel Orientation="Horizontal">
+                            <c:Icon Data="{DynamicResource IconPage}" Size="15" Margin="0,0,7,0" Foreground="{DynamicResource AccentSoftTextBrush}"/>
+                            <TextBlock Text="Archivos…"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{DynamicResource Btn}" Height="32" Padding="11,0" Margin="0,0,6,0" FontWeight="Normal" FontSize="13" Click="OnLiveButton" ToolTip="Mostrar u ocultar el proceso en tiempo real">
+                        <StackPanel Orientation="Horizontal">
+                            <c:Icon Data="{DynamicResource IconPulse}" Size="15" Margin="0,0,7,0" Foreground="{DynamicResource AccentSoftTextBrush}"/>
+                            <TextBlock Text="En vivo"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{DynamicResource Btn}" Height="32" Padding="11,0" FontWeight="Normal" FontSize="13" Command="{Binding OpenCbzCommand}" ToolTip="Ver y editar un CBZ cualquiera">
+                        <StackPanel Orientation="Horizontal">
+                            <c:Icon Data="{DynamicResource IconBookOpen}" Size="15" Margin="0,0,7,0" Foreground="{DynamicResource AccentSoftTextBrush}"/>
+                            <TextBlock Text="Abrir CBZ…"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                <Border/>
+            </DockPanel>
+        </Border>
+
+        <!-- ============================================================ comprimir -->
+        <!-- Columnas: lista, opciones y «En vivo» (las pone CompressView.UpdateColumns según el ancho) -->
+        <Grid x:Name="CompressGrid">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition x:Name="OptionsColumn" Width="300"/>
+                <ColumnDefinition x:Name="LiveColumn" Width="0"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Lista -->
+            <Border Style="{StaticResource Panel}" Padding="0">
+                <Grid>
+                    <!-- Virtual: con 1000 en la lista solo se arman las filas que se ven -->
+                    <ItemsControl ItemsSource="{Binding Items}" Foreground="{DynamicResource FgBrush}" VirtualizingPanel.IsVirtualizing="True"
+                                  VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.CanContentScroll="True"
+                                  AutomationProperties.Name="CBZ por hacer y en la cola">
+                        <ItemsControl.Template>
+                            <ControlTemplate TargetType="ItemsControl">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="6" CanContentScroll="True" Focusable="False">
+                                    <ItemsPresenter/>
+                                </ScrollViewer>
+                            </ControlTemplate>
+                        </ItemsControl.Template>
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <VirtualizingStackPanel/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:JobItemViewModel}">
+                                <Border x:Name="Row" Padding="9,7" CornerRadius="9" Margin="0,0,0,1" Background="Transparent">
+                                    <DockPanel>
+                                        <Border DockPanel.Dock="Left" Width="32" Height="32" CornerRadius="8" Background="{DynamicResource AccentSoftBrush}" Margin="0,0,10,0"
+                                                ToolTip="{Binding KindText}">
+                                            <c:Icon x:Name="KindIcon" Data="{DynamicResource IconFolder}" Size="15" Foreground="{DynamicResource AccentSoftTextBrush}"
+                                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                                            <Button Style="{DynamicResource BtnIcon}" Width="28" Height="26" ToolTip="Ver y editar sus páginas" AutomationProperties.Name="Editar"
+                                                    Visibility="{Binding CanEdit, Converter={StaticResource BoolToVisibility}}"
+                                                    Command="{Binding DataContext.EditItemCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                                                <c:Icon Data="{DynamicResource IconEdit}" Size="14"/>
+                                            </Button>
+                                            <Button Style="{DynamicResource BtnIcon}" Width="28" Height="26" ToolTip="Mostrar el CBZ en su carpeta" AutomationProperties.Name="Mostrar en la carpeta"
+                                                    Visibility="{Binding CanEdit, Converter={StaticResource BoolToVisibility}}"
+                                                    Command="{Binding DataContext.OpenOutputCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                                                <c:Icon Data="{DynamicResource IconFolder}" Size="14"/>
+                                            </Button>
+                                            <Button Style="{DynamicResource BtnIcon}" Width="28" Height="26" ToolTip="Cancelar este" AutomationProperties.Name="Cancelar"
+                                                    Visibility="{Binding CanCancel, Converter={StaticResource BoolToVisibility}}"
+                                                    Command="{Binding DataContext.CancelJobCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                                                <c:Icon Data="{DynamicResource IconClose}" Size="13"/>
+                                            </Button>
+                                            <Button Style="{DynamicResource BtnIcon}" Width="28" Height="26" ToolTip="Quitar de la lista" AutomationProperties.Name="Quitar"
+                                                    Visibility="{Binding IsQueued, Converter={StaticResource InverseBoolToVisibility}}"
+                                                    Command="{Binding DataContext.RemoveInputCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                                                <c:Icon Data="{DynamicResource IconClose}" Size="13"/>
+                                            </Button>
+                                        </StackPanel>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <DockPanel>
+                                                <Border x:Name="Pill" DockPanel.Dock="Right" CornerRadius="8" Padding="8,1" Margin="8,0,0,0" Background="{DynamicResource Surface2Brush}"
+                                                        VerticalAlignment="Center">
+                                                    <TextBlock x:Name="PillText" Text="{Binding Pill}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}"/>
+                                                </Border>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Saving}" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource GoodBrush}"
+                                                           VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                                <TextBlock TextTrimming="CharacterEllipsis" ToolTip="{Binding Source}">
+                                                    <Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold"/><Run Text="   "/><Run Text="{Binding KindText, Mode=OneWay}" Foreground="{DynamicResource MutedBrush}" FontSize="11.5"/>
+                                                </TextBlock>
+                                            </DockPanel>
+                                            <DockPanel Margin="0,4,0,0">
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Sizes}" Style="{StaticResource Small}" FontSize="11.5" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                                <TextBlock x:Name="Status" DockPanel.Dock="Left" Text="{Binding Status}" Style="{StaticResource Small}" FontSize="11.5" Width="250"
+                                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding Status}" VerticalAlignment="Center"/>
+                                                <ProgressBar x:Name="Bar" Style="{DynamicResource Bar}" Maximum="1" Value="{Binding Progress, Mode=OneWay}" Height="4"
+                                                             VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                            </DockPanel>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <DataTemplate.Triggers>
+                                    <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Row" Property="Background" Value="{DynamicResource Surface2Brush}"/>
+                                    </Trigger>
+                                    <DataTrigger Binding="{Binding Kind}" Value="{x:Static contracts:CompressSourceKind.Tomo}">
+                                        <Setter TargetName="KindIcon" Property="Data" Value="{DynamicResource IconLayers}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Kind}" Value="{x:Static contracts:CompressSourceKind.Archive}">
+                                        <Setter TargetName="KindIcon" Property="Data" Value="{DynamicResource IconArchive}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Kind}" Value="{x:Static contracts:CompressSourceKind.Pdf}">
+                                        <Setter TargetName="KindIcon" Property="Data" Value="{DynamicResource IconPage}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Kind}" Value="{x:Static contracts:CompressSourceKind.Images}">
+                                        <Setter TargetName="KindIcon" Property="Data" Value="{DynamicResource IconImage}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Kind}" Value="{x:Static contracts:CompressSourceKind.Redo}">
+                                        <Setter TargetName="KindIcon" Property="Data" Value="{DynamicResource IconRefresh}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Tone}" Value="pending">
+                                        <Setter TargetName="Bar" Property="Visibility" Value="Hidden"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Tone}" Value="running">
+                                        <Setter TargetName="Pill" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                        <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource AccentSoftTextBrush}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Tone}" Value="done">
+                                        <Setter TargetName="Pill" Property="Background" Value="{DynamicResource GoodSoftBrush}"/>
+                                        <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource GoodBrush}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Tone}" Value="error">
+                                        <Setter TargetName="Pill" Property="Background" Value="{DynamicResource BadSoftBrush}"/>
+                                        <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource BadBrush}"/>
+                                        <Setter TargetName="Status" Property="Foreground" Value="{DynamicResource BadBrush}"/>
+                                        <Setter TargetName="Status" Property="Width" Value="NaN"/>
+                                        <Setter TargetName="Bar" Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Tone}" Value="skipped">
+                                        <Setter TargetName="Pill" Property="Background" Value="{DynamicResource WarnSoftBrush}"/>
+                                        <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource WarnBrush}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Tone}" Value="canceled">
+                                        <Setter TargetName="Bar" Property="Visibility" Value="Collapsed"/>
+                                        <Setter TargetName="Status" Property="Width" Value="NaN"/>
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- Vacía: zona para soltar -->
+                    <Grid Margin="12" Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}">
+                        <Rectangle RadiusX="12" RadiusY="12" Stroke="{DynamicResource AxisBrush}" StrokeThickness="1.5" StrokeDashArray="5 4" Fill="{DynamicResource SurfaceBrush}"/>
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="460">
+                            <Border Width="60" Height="60" CornerRadius="30" Background="{DynamicResource AccentGradientBrush}" HorizontalAlignment="Center">
+                                <c:Icon Data="{DynamicResource IconDownload}" Size="26" Foreground="{DynamicResource OnAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Text="Arrastra aquí lo que quieras pasar a CBZ" FontFamily="{DynamicResource DisplayFont}" FontSize="16" FontWeight="SemiBold"
+                                       HorizontalAlignment="Center" Margin="0,12,0,6"/>
+                            <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" TextAlignment="Center"
+                                       Text="Carpetas con imágenes, tomos (carpetas con capítulos dentro), PDF, .zip, .rar, .7z o .cbz para rehacerlos. La primera imagen, en orden natural, queda de portada. También desde el Explorador: clic derecho → Koma."/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- Opciones -->
+            <Border x:Name="OptionsPanel" Grid.Column="1" Style="{StaticResource Panel}" Margin="12,0,0,0" Padding="12,0,6,12">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+                    <StackPanel IsEnabled="{Binding Idle}">
+                        <TextBlock Text="COMPRESIÓN" Style="{StaticResource Section}"/>
+                        <RadioButton Style="{DynamicResource OptionCard}" Margin="0,0,0,4" GroupName="c" IsChecked="{Binding MaxCompression}">
+                            <StackPanel>
+                                <TextBlock Text="Máxima (recomendada)" FontWeight="SemiBold"/>
+                                <TextBlock Style="{StaticResource Desc}" Text="Cada página como ocupe menos, con la compresión más alta."/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton Style="{DynamicResource OptionCard}" Margin="0,0,0,4" GroupName="c" IsChecked="{Binding NoCompression}">
+                            <StackPanel>
+                                <TextBlock Text="Sin comprimir" FontWeight="SemiBold"/>
+                                <TextBlock Style="{StaticResource Desc}" Text="Lo más rápido; con WebP y JPG casi no cambia."/>
+                            </StackPanel>
+                        </RadioButton>
+
+                        <TextBlock Text="CARPETAS" Style="{StaticResource Section}"/>
+                        <RadioButton Style="{DynamicResource OptionCard}" Margin="0,0,0,4" GroupName="m" IsChecked="{Binding EachFolderOption}">
+                            <StackPanel>
+                                <TextBlock Text="Cada carpeta, un CBZ" FontWeight="SemiBold"/>
+                                <TextBlock Style="{StaticResource Desc}" Text="Con subcarpetas es un tomo: entran con sus carpetas."/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton Style="{DynamicResource OptionCard}" Margin="0,0,0,4" GroupName="m" IsChecked="{Binding ChaptersOption}">
+                            <StackPanel>
+                                <TextBlock Text="Un CBZ por capítulo" FontWeight="SemiBold"/>
+                                <TextBlock Style="{StaticResource Desc}" Text="Cada subcarpeta con imágenes, su CBZ."/>
+                            </StackPanel>
+                        </RadioButton>
+
+                        <TextBlock Text="PÁGINAS" Style="{StaticResource Section}"/>
+                        <CheckBox IsChecked="{Binding UseWebp}" Margin="0,2">
+                            <StackPanel>
+                                <TextBlock Text="Pasar a WebP (mucho más liviano)"/>
+                                <TextBlock Style="{StaticResource Desc}" Text="JPG y PNG, también de CBZ ya hechos. Con pérdida: se vuelve a comprimir cada página."/>
+                            </StackPanel>
+                        </CheckBox>
+                        <StackPanel Margin="28,4,0,6" Visibility="{Binding UseWebp, Converter={StaticResource BoolToVisibility}}">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Left" Text="Calidad" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <ComboBox ItemsSource="{Binding WebpQualities}" SelectedItem="{Binding WebpQuality}" Height="30" AutomationProperties.Name="Calidad WebP"
+                                          ToolTip="Más alta: más fiel al original y más pesado"/>
+                            </DockPanel>
+                            <CheckBox IsChecked="{Binding SplitStrips}" Margin="0,8,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="Cortar tiras de webtoon largas"/>
+                                    <TextBlock Style="{StaticResource Desc}" Text="Las de más de 16 383 px (WebP no admite más) van en partes; en modo tira no se nota."/>
+                                </StackPanel>
+                            </CheckBox>
+                            <CheckBox IsChecked="{Binding WebpForChapters}" Margin="0,8,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="También los capítulos de la biblioteca" TextWrapping="Wrap"/>
+                                    <TextBlock Style="{StaticResource Desc}" Text="Los CBZ con datos de capítulo (chapter.json) solo pasan a WebP con esto; conservan los nombres de página."/>
+                                </StackPanel>
+                            </CheckBox>
+                        </StackPanel>
+                        <CheckBox IsChecked="{Binding OptimizePng}" Margin="0,2">
+                            <StackPanel>
+                                <TextBlock Text="Achicar PNG sin pérdida"/>
+                                <TextBlock Style="{StaticResource Desc}" Text="Mismos píxeles exactos (se comprueba)."/>
+                            </StackPanel>
+                        </CheckBox>
+                        <CheckBox IsChecked="{Binding Renumber}" Margin="0,6,0,2">
+                            <StackPanel>
+                                <TextBlock Text="Numerar páginas 001, 002…"/>
+                                <TextBlock Style="{StaticResource Desc}" Text="Todos los lectores las ordenan igual."/>
+                            </StackPanel>
+                        </CheckBox>
+
+                        <TextBlock Text="DATOS DEL CBZ" Style="{StaticResource Section}"/>
+                        <CheckBox IsChecked="{Binding GuessInfo}" Margin="0,2">
+                            <StackPanel>
+                                <TextBlock Text="Serie y número desde los nombres"/>
+                                <TextBlock Style="{StaticResource Desc}" Text="«One Piece/Cap 1050» → serie One Piece, nº 1050 (también el tomo). No pisa lo que ya traiga; se edita en Revisar."/>
+                            </StackPanel>
+                        </CheckBox>
+                        <CheckBox IsChecked="{Binding RenameBySeries}" Margin="0,6,0,2">
+                            <StackPanel>
+                                <TextBlock Text="Nombrar «Serie - Capítulo 001»"/>
+                                <TextBlock Style="{StaticResource Desc}" Text="La serie, de su carpeta; los tomos, «Serie - Tomo 01». Los decimales quedan como vienen (050.50)."/>
+                            </StackPanel>
+                        </CheckBox>
+
+                        <TextBlock Text="DÓNDE GUARDAR" Style="{StaticResource Section}"/>
+                        <RadioButton Style="{DynamicResource OptionCard}" Margin="0,0,0,4" GroupName="o" IsChecked="{Binding ToBeside}">
+                            <TextBlock Text="Junto a cada original" FontWeight="SemiBold"/>
+                        </RadioButton>
+                        <RadioButton Style="{DynamicResource OptionCard}" Margin="0,0,0,4" GroupName="o" IsChecked="{Binding ToReview}">
+                            <StackPanel>
+                                <TextBlock Text="En «Por revisar»" FontWeight="SemiBold"/>
+                                <TextBlock Style="{StaticResource Desc}" Text="La carpeta de la pestaña Revisar."
+                                           Visibility="{Binding ToReview, Converter={StaticResource InverseBoolToVisibility}}"/>
+                                <TextBlock Text="{Binding ReviewFolder}" Style="{StaticResource Desc}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                                           Margin="0,5,0,0" ToolTip="{Binding ReviewFolder}" Visibility="{Binding ToReview, Converter={StaticResource BoolToVisibility}}"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton Style="{DynamicResource OptionCard}" Margin="0,0,0,4" GroupName="o" IsChecked="{Binding ToDone}">
+                            <StackPanel>
+                                <TextBlock Text="En «Listos»" FontWeight="SemiBold"/>
+                                <TextBlock Style="{StaticResource Desc}" Text="Sin pasar por Revisar."
+                                           Visibility="{Binding ToDone, Converter={StaticResource InverseBoolToVisibility}}"/>
+                                <TextBlock Text="{Binding DoneFolder}" Style="{StaticResource Desc}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                                           Margin="0,5,0,0" ToolTip="{Binding DoneFolder}" Visibility="{Binding ToDone, Converter={StaticResource BoolToVisibility}}"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton Style="{DynamicResource OptionCard}" Margin="0,0,0,4" GroupName="o" IsChecked="{Binding ToFolder}">
+                            <StackPanel>
+                                <TextBlock Text="En otra carpeta" FontWeight="SemiBold"/>
+                                <DockPanel Margin="0,5,0,0" Visibility="{Binding ToFolder, Converter={StaticResource BoolToVisibility}}">
+                                    <Button DockPanel.Dock="Right" Style="{DynamicResource Btn}" Content="Elegir…" Height="26" Padding="9,0" FontWeight="Normal" FontSize="12.5"
+                                            Command="{Binding ChooseOutputCommand}"/>
+                                    <TextBlock Text="{Binding OutputFolder}" Style="{StaticResource Desc}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                                               VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="{Binding OutputFolder}"/>
+                                </DockPanel>
+                            </StackPanel>
+                        </RadioButton>
+                        <DockPanel Margin="2,6,0,0">
+                            <TextBlock DockPanel.Dock="Left" Text="Si ya existe" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <ComboBox ItemsSource="{Binding ExistingChoices}" SelectedItem="{Binding Existing}" Height="30" AutomationProperties.Name="Si ya existe"/>
+                        </DockPanel>
+
+                        <TextBlock Text="ORIGINALES" Style="{StaticResource Section}"/>
+                        <CheckBox IsChecked="{Binding RecycleOriginals}" Margin="0,2">
+                            <StackPanel>
+                                <TextBlock Text="A la papelera al terminar"/>
+                                <TextBlock Style="{StaticResource Desc}" Text="Solo si el CBZ quedó bien y solo lo que entró en él."/>
+                            </StackPanel>
+                        </CheckBox>
+
+                        <TextBlock Text="DESDE EL EXPLORADOR" Style="{StaticResource Section}"/>
+                        <CheckBox IsChecked="{Binding AskBeforeStart}" Margin="0,2">
+                            <StackPanel>
+                                <TextBlock Text="Preguntar cómo comprimir"/>
+                                <TextBlock Style="{StaticResource Desc}" Text="Al elegir «Comprimir a CBZ» con el clic derecho, antes de empezar."/>
+                            </StackPanel>
+                        </CheckBox>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <!-- En vivo -->
+            <v:LiveView x:Name="LivePanel" Grid.Column="2" Margin="12,0,0,0" DataContext="{Binding Live}" Visibility="Collapsed"/>
+
+            <!-- Pie -->
+            <Border Grid.Row="1" Grid.ColumnSpan="3" Style="{StaticResource Panel}" Margin="0,12,0,0" Padding="14,8">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{DynamicResource Btn}" Height="32" Padding="11,0" Margin="0,0,6,0" FontWeight="Normal" FontSize="13" Content="Quitar terminados" Command="{Binding ClearDoneCommand}" IsEnabled="{Binding Idle}"/>
+                        <Button Style="{DynamicResource Btn}" Height="32" Padding="11,0" Margin="0,0,6,0" FontWeight="Normal" FontSize="13" Content="Cancelar" Command="{Binding CancelCommand}"
+                                Visibility="{Binding Busy, Converter={StaticResource BoolToVisibility}}"/>
+                        <Button Style="{DynamicResource BtnPrimary}" Command="{Binding StartCommand}" Height="36" Padding="20,0" AutomationProperties.Name="Crear CBZ">
+                            <StackPanel Orientation="Horizontal">
+                                <c:Icon Data="{DynamicResource IconPlayFilled}" Size="14" Margin="0,0,7,0"/>
+                                <TextBlock Text="Crear CBZ"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="{Binding Message}" Foreground="{DynamicResource WarnBrush}" TextWrapping="Wrap" FontSize="12.5" Margin="0,0,0,4"
+                                   Visibility="{Binding Message, Converter={StaticResource NotNullToVisibility}}"/>
+                        <TextBlock Text="{Binding Summary}" TextTrimming="CharacterEllipsis" FontSize="12.5"/>
+                        <!-- Al terminar: lo que pesaban y lo que pesan ahora -->
+                        <TextBlock Text="{Binding SizesText}" TextTrimming="CharacterEllipsis" FontSize="12.5" FontWeight="SemiBold" Margin="0,2,0,0"
+                                   Foreground="{DynamicResource GoodBrush}" Visibility="{Binding SizesText, Converter={StaticResource NotNullToVisibility}}"/>
+                        <DockPanel Margin="0,5,0,0">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Threads}" Style="{StaticResource Small}" FontSize="11" Margin="10,0,0,0"
+                                       ToolTip="Núcleos que se usan para comprimir"/>
+                            <ProgressBar Style="{DynamicResource Bar}" Maximum="1" Value="{Binding Overall, Mode=OneWay}" Height="5" VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </DockPanel>
+</UserControl>

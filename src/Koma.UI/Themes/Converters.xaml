@@ -1,0 +1,21 @@
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:conv="clr-namespace:Koma.UI.Converters">
+    <!-- Convertidores comunes. Los de estados de series
+         (StatusToLabel, StatusToBrush) dependen del dominio y van con el módulo de series. -->
+    <BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
+    <conv:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility"/>
+    <conv:InverseBoolConverter x:Key="InverseBool"/>
+    <conv:NotNullToVisibilityConverter x:Key="NotNullToVisibility"/>
+    <conv:NullToVisibilityConverter x:Key="NullToVisibility"/>
+    <conv:UpperCaseConverter x:Key="UpperCase"/>
+    <conv:EqualsConverter x:Key="EqualsTo"/>
+    <conv:EqualsToVisibilityConverter x:Key="EqualsToVisibility"/>
+    <conv:ResourceKeyToBrushConverter x:Key="ResourceKeyToBrush"/>
+    <conv:AllEqualConverter x:Key="AllEqual"/>
+    <conv:PathToImageConverter x:Key="PathToImage"/>
+    <conv:PositiveToVisibilityConverter x:Key="PositiveToVisibility"/>
+    <conv:PositiveToBoolConverter x:Key="PositiveToBool"/>
+    <conv:KindToBrushConverter x:Key="KindToBrush"/>
+    <conv:CoverHeightConverter x:Key="CoverHeight"/>
+</ResourceDictionary>

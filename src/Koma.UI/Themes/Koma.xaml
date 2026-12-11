@@ -1,0 +1,20 @@
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Punto de entrada del sistema de diseño de Koma (KomaTheme.Load o, en App.xaml,
+         <ResourceDictionary Source="pack://application:,,,/Koma.UI;component/Themes/Koma.xaml"/>).
+         Orden: lo que no depende del tema, los tokens (oscuro) y después los estilos, que usan StaticResource de los
+         anteriores. El tema claro, el acento y la densidad los aplica ThemeService encima, en el diccionario de destino. -->
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="Converters.xaml"/>
+        <ResourceDictionary Source="Icons.xaml"/>
+        <ResourceDictionary Source="Tokens.xaml"/>
+        <ResourceDictionary Source="Controls.xaml"/>
+        <ResourceDictionary Source="Inputs.xaml"/>
+        <ResourceDictionary Source="Library.xaml"/>
+        <ResourceDictionary Source="Dialogs.xaml"/>
+        <!-- Logo M2: KomaSimbolo, KomaLogotipoClaro, KomaLogotipoOscuro y KomaLogotipo (el del tema; lo cambia ThemeService) -->
+        <ResourceDictionary Source="/Koma.UI;component/Assets/Logo/koma-simbolo.xaml"/>
+        <ResourceDictionary Source="/Koma.UI;component/Assets/Logo/koma-logotipo.xaml"/>
+    </ResourceDictionary.MergedDictionaries>
+</ResourceDictionary>

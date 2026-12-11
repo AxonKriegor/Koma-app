@@ -1,0 +1,168 @@
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <!-- Tokens de Koma (los de koma-demo.html). Valores del tema oscuro; el tema claro
+         (Light.xaml), el acento, la densidad y el tamaño de portada los sustituye ThemeService en caliente, por eso los
+         pinceles se usan siempre como DynamicResource. Cada «XColor» de la paleta tiene su «XBrush». -->
+
+    <!-- Superficies -->
+    <Color x:Key="BgColor">#0B1020</Color>
+    <Color x:Key="ChromeColor">#070B17</Color>
+    <Color x:Key="SurfaceColor">#11182B</Color>
+    <Color x:Key="Surface2Color">#161F36</Color>
+    <Color x:Key="Surface3Color">#1D2844</Color>
+    <Color x:Key="HoverColor">#22304F</Color>
+    <Color x:Key="LineColor">#26324F</Color>
+    <Color x:Key="LineSoftColor">#19223A</Color>
+    <Color x:Key="AxisColor">#2D3A5A</Color>
+    <Color x:Key="ScrimColor">#A8030610</Color>
+    <Color x:Key="TooltipColor">#020611</Color>
+
+    <!-- Texto -->
+    <Color x:Key="FgColor">#ECF0FA</Color>
+    <Color x:Key="Fg2Color">#ADB7CD</Color>
+    <Color x:Key="MutedColor">#7884A0</Color>
+
+    <!-- Acento «Koma» (verde azulado, decisión D-14), valores del tema oscuro. El tema claro (#326A62, hover #2A5A53,
+         pulsado #224A44, texto blanco, fondo suave #DCEBE7 con texto #326A62) y los otros acentos los pone ThemeService
+         desde AccentPalette. En oscuro el texto sobre el acento es OSCURO (#141817, 7,4:1): el blanco daría 2,4:1.
+         Todo lo que va encima de AccentBrush, AccentHoverBrush o AccentPressedBrush usa OnAccentBrush. -->
+    <Color x:Key="AccentColor">#6FB3A6</Color>
+    <Color x:Key="AccentHoverColor">#83C2B6</Color>
+    <Color x:Key="AccentPressedColor">#5CA093</Color>
+    <Color x:Key="AccentHiColor">#6FB3A6</Color>
+    <Color x:Key="Accent2Color">#4C8A7E</Color>
+    <Color x:Key="OnAccentColor">#141817</Color>
+    <Color x:Key="AccentSoftColor">#1E3A35</Color>
+    <Color x:Key="AccentSoftTextColor">#6FB3A6</Color>
+
+    <!-- Colores por área (propuesta C, D-14): menú lateral, cabeceras y viñetas de cada módulo. Son los del símbolo.
+         Contraste WCAG sobre Surface #11182B: Koma 7,3:1; Ver 6,9:1; Leer 7,0:1; Taller 7,6:1 (sobre Surface3
+         #1D2844, todos por encima de 5,7:1). Las variantes del tema claro están en Light.xaml. -->
+    <Color x:Key="AreaKomaColor">#6FB3A6</Color>
+    <Color x:Key="AreaVerColor">#6FA8D6</Color>
+    <Color x:Key="AreaLeerColor">#E58994</Color>
+    <Color x:Key="AreaTallerColor">#D9A04A</Color>
+    <!-- Texto ámbar: en oscuro, el mismo del área; en claro, #8A5A12 (texto ámbar sobre papel) -->
+    <Color x:Key="AreaTallerTextColor">#D9A04A</Color>
+
+    <!-- Semánticos y su versión atenuada (fondo de etiquetas y avisos) -->
+    <Color x:Key="GoodColor">#33C481</Color>
+    <Color x:Key="WarnColor">#F2B544</Color>
+    <Color x:Key="BadColor">#F0707F</Color>
+    <Color x:Key="InfoColor">#7FB2FF</Color>
+    <Color x:Key="GoodSoftColor">#2433C481</Color>
+    <Color x:Key="WarnSoftColor">#24F2B544</Color>
+    <Color x:Key="BadSoftColor">#24F0707F</Color>
+    <Color x:Key="InfoSoftColor">#247FB2FF</Color>
+
+    <!-- Estados personales (series) -->
+    <Color x:Key="StatusPendingColor">#93A4C3</Color>
+    <Color x:Key="StatusWatchingColor">#5B95FF</Color>
+    <Color x:Key="StatusPausedColor">#F2B544</Color>
+    <Color x:Key="StatusCompletedColor">#33C481</Color>
+    <Color x:Key="StatusDroppedColor">#F0707F</Color>
+
+    <!-- Gráficos: colores validados para el fondo azul marino (contraste y daltonismo) -->
+    <Color x:Key="GridLineColor">#1B2541</Color>
+    <Color x:Key="Chart1Color">#3987E5</Color>
+    <Color x:Key="Chart2Color">#199E70</Color>
+    <Color x:Key="Heat0Color">#17233C</Color>
+    <Color x:Key="Heat1Color">#184F95</Color>
+    <Color x:Key="Heat2Color">#256ABF</Color>
+    <Color x:Key="Heat3Color">#3987E5</Color>
+    <Color x:Key="Heat4Color">#86B6EF</Color>
+
+    <!-- Color propio de cada fuente de manga (etiquetas). Iguales en los dos temas. -->
+    <SolidColorBrush x:Key="SrcZonaTmoBrush" Color="#3D9BFF"/>
+    <SolidColorBrush x:Key="SrcMangaDexBrush" Color="#FF7A45"/>
+    <SolidColorBrush x:Key="SrcManhwaWebBrush" Color="#A78BFA"/>
+    <SolidColorBrush x:Key="SrcOlympusBrush" Color="#F2C94C"/>
+    <SolidColorBrush x:Key="SrcMangaOniBrush" Color="#2DD4BF"/>
+    <SolidColorBrush x:Key="SrcVisorMangaBrush" Color="#F472B6"/>
+    <SolidColorBrush x:Key="SrcLectorMangaBrush" Color="#60A5FA"/>
+    <SolidColorBrush x:Key="SrcLeerCapituloBrush" Color="#FB923C"/>
+    <SolidColorBrush x:Key="SrcAnimeBbgBrush" Color="#E11D48"/>
+    <SolidColorBrush x:Key="SrcVisorJpgBrush" Color="#84CC16"/>
+    <SolidColorBrush x:Key="SrcMadaraBrush" Color="#94A3B8"/>
+
+    <SolidColorBrush x:Key="BgBrush" Color="{StaticResource BgColor}"/>
+    <SolidColorBrush x:Key="ChromeBrush" Color="{StaticResource ChromeColor}"/>
+    <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource SurfaceColor}"/>
+    <SolidColorBrush x:Key="Surface2Brush" Color="{StaticResource Surface2Color}"/>
+    <SolidColorBrush x:Key="Surface3Brush" Color="{StaticResource Surface3Color}"/>
+    <SolidColorBrush x:Key="HoverBrush" Color="{StaticResource HoverColor}"/>
+    <SolidColorBrush x:Key="LineBrush" Color="{StaticResource LineColor}"/>
+    <SolidColorBrush x:Key="LineSoftBrush" Color="{StaticResource LineSoftColor}"/>
+    <SolidColorBrush x:Key="AxisBrush" Color="{StaticResource AxisColor}"/>
+    <SolidColorBrush x:Key="ScrimBrush" Color="{StaticResource ScrimColor}"/>
+    <SolidColorBrush x:Key="TooltipBrush" Color="{StaticResource TooltipColor}"/>
+    <SolidColorBrush x:Key="FgBrush" Color="{StaticResource FgColor}"/>
+    <SolidColorBrush x:Key="Fg2Brush" Color="{StaticResource Fg2Color}"/>
+    <SolidColorBrush x:Key="MutedBrush" Color="{StaticResource MutedColor}"/>
+    <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}"/>
+    <SolidColorBrush x:Key="AccentHiBrush" Color="{StaticResource AccentHiColor}"/>
+    <SolidColorBrush x:Key="Accent2Brush" Color="{StaticResource Accent2Color}"/>
+    <SolidColorBrush x:Key="OnAccentBrush" Color="{StaticResource OnAccentColor}"/>
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="{StaticResource AccentSoftColor}"/>
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="{StaticResource AccentHoverColor}"/>
+    <SolidColorBrush x:Key="AccentPressedBrush" Color="{StaticResource AccentPressedColor}"/>
+    <SolidColorBrush x:Key="AccentSoftTextBrush" Color="{StaticResource AccentSoftTextColor}"/>
+    <SolidColorBrush x:Key="AreaKomaBrush" Color="{StaticResource AreaKomaColor}"/>
+    <SolidColorBrush x:Key="AreaVerBrush" Color="{StaticResource AreaVerColor}"/>
+    <SolidColorBrush x:Key="AreaLeerBrush" Color="{StaticResource AreaLeerColor}"/>
+    <SolidColorBrush x:Key="AreaTallerBrush" Color="{StaticResource AreaTallerColor}"/>
+    <SolidColorBrush x:Key="AreaTallerTextBrush" Color="{StaticResource AreaTallerTextColor}"/>
+    <SolidColorBrush x:Key="GoodBrush" Color="{StaticResource GoodColor}"/>
+    <SolidColorBrush x:Key="WarnBrush" Color="{StaticResource WarnColor}"/>
+    <SolidColorBrush x:Key="BadBrush" Color="{StaticResource BadColor}"/>
+    <SolidColorBrush x:Key="InfoBrush" Color="{StaticResource InfoColor}"/>
+    <SolidColorBrush x:Key="GoodSoftBrush" Color="{StaticResource GoodSoftColor}"/>
+    <SolidColorBrush x:Key="WarnSoftBrush" Color="{StaticResource WarnSoftColor}"/>
+    <SolidColorBrush x:Key="BadSoftBrush" Color="{StaticResource BadSoftColor}"/>
+    <SolidColorBrush x:Key="InfoSoftBrush" Color="{StaticResource InfoSoftColor}"/>
+    <SolidColorBrush x:Key="StatusPendingBrush" Color="{StaticResource StatusPendingColor}"/>
+    <SolidColorBrush x:Key="StatusWatchingBrush" Color="{StaticResource StatusWatchingColor}"/>
+    <SolidColorBrush x:Key="StatusPausedBrush" Color="{StaticResource StatusPausedColor}"/>
+    <SolidColorBrush x:Key="StatusCompletedBrush" Color="{StaticResource StatusCompletedColor}"/>
+    <SolidColorBrush x:Key="StatusDroppedBrush" Color="{StaticResource StatusDroppedColor}"/>
+    <SolidColorBrush x:Key="GridLineBrush" Color="{StaticResource GridLineColor}"/>
+    <SolidColorBrush x:Key="Chart1Brush" Color="{StaticResource Chart1Color}"/>
+    <SolidColorBrush x:Key="Chart2Brush" Color="{StaticResource Chart2Color}"/>
+    <SolidColorBrush x:Key="Heat0Brush" Color="{StaticResource Heat0Color}"/>
+    <SolidColorBrush x:Key="Heat1Brush" Color="{StaticResource Heat1Color}"/>
+    <SolidColorBrush x:Key="Heat2Brush" Color="{StaticResource Heat2Color}"/>
+    <SolidColorBrush x:Key="Heat3Brush" Color="{StaticResource Heat3Color}"/>
+    <SolidColorBrush x:Key="Heat4Brush" Color="{StaticResource Heat4Color}"/>
+
+    <LinearGradientBrush x:Key="AccentGradientBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Offset="0" Color="{StaticResource AccentColor}"/>
+        <GradientStop Offset="1" Color="{StaticResource Accent2Color}"/>
+    </LinearGradientBrush>
+
+    <!-- Tipografía: fuentes incluidas en Assets/Fonts (licencia OFL) con alternativas del sistema -->
+    <FontFamily x:Key="DisplayFont">pack://application:,,,/Koma.UI;component/Assets/Fonts/#Manrope, Segoe UI Variable Display, Segoe UI</FontFamily>
+    <FontFamily x:Key="BodyFont">pack://application:,,,/Koma.UI;component/Assets/Fonts/#Figtree, Segoe UI Variable Text, Segoe UI</FontFamily>
+    <FontFamily x:Key="MonoFont">pack://application:,,,/Koma.UI;component/Assets/Fonts/#JetBrains Mono, Cascadia Mono, Consolas</FontFamily>
+
+    <sys:Double x:Key="FontSizeBody">14</sys:Double>
+    <sys:Double x:Key="FontSizeSmall">12.5</sys:Double>
+    <sys:Double x:Key="FontSizeH1">28</sys:Double>
+    <sys:Double x:Key="FontSizeH2">17</sys:Double>
+    <sys:Double x:Key="FontSizeKpi">27</sys:Double>
+
+    <!-- Medidas -->
+    <GridLength x:Key="TitleBarHeight">48</GridLength>
+    <GridLength x:Key="SidebarWidth">236</GridLength>
+    <CornerRadius x:Key="RadiusCard">12</CornerRadius>
+    <CornerRadius x:Key="RadiusControl">8</CornerRadius>
+    <Thickness x:Key="PagePadding">32,26,32,48</Thickness>
+    <sys:Double x:Key="Gap">20</sys:Double>
+    <!-- Ajustables desde Configuración › Apariencia (ThemeService): densidad y tamaño de portada -->
+    <Thickness x:Key="CardPadding">20</Thickness>
+    <sys:Double x:Key="RowMinHeight">50</sys:Double>
+    <Thickness x:Key="RowPadding">14,6,14,6</Thickness>
+    <sys:Double x:Key="CoverItemWidth">160</sys:Double>
+    <sys:Double x:Key="CoverItemHeight">240</sys:Double>
+</ResourceDictionary>

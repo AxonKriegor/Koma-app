@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Módulo Series: servicio que corre en su propio proceso (Koma.exe con el argumento «module series») y es el único que escribe series.db. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Koma.Contracts\Koma.Contracts.csproj" />
+    <ProjectReference Include="..\..\Koma.Core\Koma.Core.csproj" />
+    <ProjectReference Include="..\..\Koma.Data\Koma.Data.csproj" />
+    <ProjectReference Include="..\..\Koma.Hosting\Koma.Hosting.csproj" />
+    <ProjectReference Include="..\..\Koma.Library\Koma.Library.csproj" />
+    <ProjectReference Include="..\..\Koma.Metadata\Koma.Metadata.csproj" />
+    <ProjectReference Include="..\..\Koma.Net\Koma.Net.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <!-- Carátulas: decodificar (JPG, PNG, WebP…) y reducir antes de guardarlas en la caché. -->
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Win32" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Koma.Series.Tests" />
+  </ItemGroup>
+</Project>

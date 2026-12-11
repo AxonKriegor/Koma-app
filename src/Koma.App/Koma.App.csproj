@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Koma.exe: shell WPF y punto de entrada de todos los modos de proceso (D-13). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- Solo para el icono de la bandeja (NotifyIcon). -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>Koma</AssemblyName>
+    <RootNamespace>Koma.App</RootNamespace>
+    <StartupObject>Koma.App.Program</StartupObject>
+    <!-- Icono del exe (D-14, símbolo M2 de 16 a 256 px), copia de src\Koma.UI\Assets\Logo\koma.ico. -->
+    <ApplicationIcon>koma.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- El mismo .ico para la ventana y la bandeja (pack://application:,,,/Koma;component/koma.ico). -->
+    <Resource Include="koma.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Las pruebas del shell (menú, pantallas) ven sus clases internas. -->
+    <InternalsVisibleTo Include="Koma.App.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Con WinForms y WPF juntos, los nombres de WinForms no se importan solos: se usan con su espacio de nombres. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Koma.Contracts\Koma.Contracts.csproj" />
+    <ProjectReference Include="..\Koma.Hosting\Koma.Hosting.csproj" />
+    <ProjectReference Include="..\Koma.UI\Koma.UI.csproj" />
+    <ProjectReference Include="..\Koma.Data\Koma.Data.csproj" />
+    <!-- Módulos enchufados: el proceso del módulo («module …») y sus vistas en el shell. -->
+    <ProjectReference Include="..\Modules\Koma.Series\Koma.Series.csproj" />
+    <ProjectReference Include="..\Modules\Koma.Series.Views\Koma.Series.Views.csproj" />
+    <ProjectReference Include="..\Modules\Koma.Compressor\Koma.Compressor.csproj" />
+    <ProjectReference Include="..\Modules\Koma.Compressor.Views\Koma.Compressor.Views.csproj" />
+    <ProjectReference Include="..\Modules\Koma.Reader\Koma.Reader.csproj" />
+    <ProjectReference Include="..\Modules\Koma.Player\Koma.Player.csproj" />
+    <ProjectReference Include="..\Modules\Koma.Manga\Koma.Manga.csproj" />
+    <ProjectReference Include="..\Modules\Koma.Manga.Views\Koma.Manga.Views.csproj" />
+    <ProjectReference Include="..\Koma.Server\Koma.Server.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <!-- Nativos de libvlc para el reproductor (D-17): solo x64, en libvlc\win-x64 junto a Koma.exe. -->
+    <PackageReference Include="VideoLAN.LibVLC.Windows" />
+  </ItemGroup>
+  <PropertyGroup>
+    <VlcWindowsX64Enabled>true</VlcWindowsX64Enabled>
+    <VlcWindowsX86Enabled>false</VlcWindowsX86Enabled>
+    <VlcWindowsArm64Enabled>false</VlcWindowsArm64Enabled>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- La licencia de Koma (MIT) y los avisos de terceros, junto a Koma.exe (Acerca de › Licencias). -->
+    <None Include="..\..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
