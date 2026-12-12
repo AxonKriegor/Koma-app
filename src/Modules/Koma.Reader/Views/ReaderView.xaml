@@ -27,81 +27,130 @@
         </Grid.RowDefinitions>
 
         <!-- ===================== Barra ===================== -->
+        <!-- Una sola fila: a la vista lo de siempre (cerrar, título, páginas, ajuste, doble y sentido) y lo demás en «Más».
+             Si el ancho no alcanza, Cerrar y Ventana aparte quedan en su símbolo y después el ajuste pasa a «Más». -->
         <Border x:Name="Toolbar" Background="{StaticResource RChromeBrush}" BorderBrush="{StaticResource RLineBrush}" BorderThickness="0,0,0,1"
-                Padding="8,5" Visibility="{Binding ShowBars, Converter={StaticResource BoolToVisibility}}">
-            <WrapPanel VerticalAlignment="Center">
-                <Button Style="{StaticResource Rb}" Command="{Binding CloseCommand}" ToolTip="Cerrar (Esc)" Content="✕ Cerrar"/>
+                Padding="8,5" Visibility="{Binding ShowBars, Converter={StaticResource BoolToVisibility}}" SizeChanged="OnToolbarSizeChanged">
+            <DockPanel>
+                <StackPanel x:Name="ToolbarMain" DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Rectangle Style="{StaticResource RSep}"/>
+                    <Button Style="{StaticResource Rb}" Command="{Binding TurnLeftCommand}" ToolTip="Izquierda (←)" Content="◀"/>
+                    <Button x:Name="IndicatorButton" Style="{StaticResource Rb}" Command="{Binding OpenGoToCommand}" ToolTip="Ir a página (G)" MinWidth="86">
+                        <TextBlock Text="{Binding Indicator}" FontFamily="{DynamicResource MonoFont}" Foreground="White"/>
+                    </Button>
+                    <Button Style="{StaticResource Rb}" Command="{Binding TurnRightCommand}" ToolTip="Derecha (→)" Content="▶"/>
+                    <StackPanel x:Name="FitGroup" Orientation="Horizontal">
+                        <Rectangle Style="{StaticResource RSep}"/>
+                        <Button Style="{StaticResource Rb}" Command="{Binding SetFitCommand}" CommandParameter="{x:Static layout:FitMode.Width}"
+                                Tag="{Binding Fit, Converter={StaticResource EqualsTo}, ConverterParameter=Width}" ToolTip="Ajustar al ancho (A alterna ancho y alto)" Content="Ancho"/>
+                        <Button Style="{StaticResource Rb}" Command="{Binding SetFitCommand}" CommandParameter="{x:Static layout:FitMode.Height}"
+                                Tag="{Binding Fit, Converter={StaticResource EqualsTo}, ConverterParameter=Height}" ToolTip="Ajustar al alto (A alterna ancho y alto)" Content="Alto"/>
+                        <Button Style="{StaticResource Rb}" Command="{Binding SetFitCommand}" CommandParameter="{x:Static layout:FitMode.Page}"
+                                Tag="{Binding Fit, Converter={StaticResource EqualsTo}, ConverterParameter=Page}" ToolTip="Ajustar a la página" Content="Página"/>
+                        <Button Style="{StaticResource Rb}" Command="{Binding SetFitCommand}" CommandParameter="{x:Static layout:FitMode.Original}"
+                                Tag="{Binding Fit, Converter={StaticResource EqualsTo}, ConverterParameter=Original}" ToolTip="Tamaño original (W)" Content="1:1"/>
+                    </StackPanel>
+                    <Rectangle Style="{StaticResource RSep}"/>
+                    <Button Style="{StaticResource Rb}" Command="{Binding ToggleDoubleCommand}" Tag="{Binding IsDouble}" Content="Doble"
+                            ToolTip="Doble página (D; Ctrl+Mayús+← / →: desplazarla una página)"/>
+                    <Button Style="{StaticResource Rb}" Command="{Binding ToggleMangaCommand}" Tag="{Binding IsManga}" Content="Manga"
+                            ToolTip="Sentido de lectura manga: de derecha a izquierda (J)"/>
+                    <Rectangle Style="{StaticResource RSep}"/>
+                    <Button Style="{StaticResource Rb}" Command="{Binding ToggleFullscreenCommand}" Tag="{Binding IsFullscreen}" ToolTip="Pantalla completa (F, doble clic)" Content="⛶"/>
+                    <Button x:Name="MoreButton" Style="{StaticResource Rb}" Click="OnMoreClick" Tag="{Binding IsOpen, ElementName=MorePopup}" AutomationProperties.Name="Más"
+                            ToolTip="Más: zoom, girar, lupa, modo de lectura, miniaturas, marcadores y ayuda" Content="Más ▾"/>
+                    <!-- «Más»: lo que no se usa en cada página. Zoom y girar no lo cierran (se pulsan varias veces seguidas). -->
+                    <Popup x:Name="MorePopup" PlacementTarget="{Binding ElementName=MoreButton}" Placement="Custom" StaysOpen="False" AllowsTransparency="True"
+                           PopupAnimation="Fade" Closed="OnMoreClosed">
+                        <Border x:Name="MorePanel" Width="296" Margin="10" Padding="8" CornerRadius="10" BorderThickness="1" UseLayoutRounding="True"
+                                Background="{StaticResource RPanelBrush}" BorderBrush="{StaticResource RPanelLineBrush}" TextElement.Foreground="{StaticResource RFgBrush}">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="14" ShadowDepth="4" Direction="270" Opacity="0.45" Color="Black"/>
+                            </Border.Effect>
+                            <StackPanel ButtonBase.Click="OnMoreItemClick">
+                                <!-- El ajuste, cuando no cabe en la barra -->
+                                <StackPanel x:Name="MoreFit" Visibility="Collapsed">
+                                    <TextBlock Style="{StaticResource RMoreLabel}" Text="Ajuste" Margin="6,2,0,2"/>
+                                    <UniformGrid Columns="4">
+                                        <Button Style="{StaticResource Rb}" Command="{Binding SetFitCommand}" CommandParameter="{x:Static layout:FitMode.Width}"
+                                                Tag="{Binding Fit, Converter={StaticResource EqualsTo}, ConverterParameter=Width}" ToolTip="Ajustar al ancho (A alterna ancho y alto)" Content="Ancho"/>
+                                        <Button Style="{StaticResource Rb}" Command="{Binding SetFitCommand}" CommandParameter="{x:Static layout:FitMode.Height}"
+                                                Tag="{Binding Fit, Converter={StaticResource EqualsTo}, ConverterParameter=Height}" ToolTip="Ajustar al alto (A alterna ancho y alto)" Content="Alto"/>
+                                        <Button Style="{StaticResource Rb}" Command="{Binding SetFitCommand}" CommandParameter="{x:Static layout:FitMode.Page}"
+                                                Tag="{Binding Fit, Converter={StaticResource EqualsTo}, ConverterParameter=Page}" ToolTip="Ajustar a la página" Content="Página"/>
+                                        <Button Style="{StaticResource Rb}" Command="{Binding SetFitCommand}" CommandParameter="{x:Static layout:FitMode.Original}"
+                                                Tag="{Binding Fit, Converter={StaticResource EqualsTo}, ConverterParameter=Original}" ToolTip="Tamaño original (W)" Content="1:1"/>
+                                    </UniformGrid>
+                                    <Rectangle Style="{StaticResource RMoreLine}"/>
+                                </StackPanel>
+                                <UniformGrid Columns="2">
+                                    <Button Style="{StaticResource Rb}" Command="{Binding FirstCommand}" ToolTip="Primera página (Inicio)" Content="⏮  Primera"/>
+                                    <Button Style="{StaticResource Rb}" Command="{Binding LastCommand}" ToolTip="Última página (Fin)" Content="Última  ⏭"/>
+                                    <Button Style="{StaticResource Rb}" Command="{Binding PrevFileCommand}" IsEnabled="{Binding HasPrevFile}" ToolTip="Cómic anterior (Ctrl+←)" Content="⏪  Anterior"/>
+                                    <Button Style="{StaticResource Rb}" Command="{Binding NextFileCommand}" IsEnabled="{Binding HasNextFile}" ToolTip="Cómic siguiente (Ctrl+→)" Content="Siguiente  ⏩"/>
+                                </UniformGrid>
+                                <Rectangle Style="{StaticResource RMoreLine}"/>
+                                <StackPanel x:Name="MoreStay">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                            <Button Style="{StaticResource Rb}" Command="{Binding ZoomOutCommand}" ToolTip="Alejar (−)" Content="−" MinWidth="34"/>
+                                            <Button Style="{StaticResource Rb}" Command="{Binding ZoomResetCommand}" ToolTip="Restablecer el zoom (Ctrl+0)" MinWidth="58">
+                                                <TextBlock Text="{Binding ZoomText}" FontFamily="{DynamicResource MonoFont}" Foreground="White"/>
+                                            </Button>
+                                            <Button Style="{StaticResource Rb}" Command="{Binding ZoomInCommand}" ToolTip="Acercar (+, Ctrl + rueda)" Content="+" MinWidth="34"/>
+                                        </StackPanel>
+                                        <TextBlock Style="{StaticResource RMoreLabel}" Text="Zoom"/>
+                                    </DockPanel>
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                            <Button Style="{StaticResource Rb}" Command="{Binding RotateLeftCommand}" ToolTip="Girar a la izquierda (L)" Content="⟲" MinWidth="34" FontSize="15"/>
+                                            <Button Style="{StaticResource Rb}" Command="{Binding RotateCommand}" ToolTip="Girar a la derecha (R)" Content="⟳" MinWidth="34" FontSize="15"/>
+                                        </StackPanel>
+                                        <TextBlock Style="{StaticResource RMoreLabel}" Text="Girar"/>
+                                    </DockPanel>
+                                </StackPanel>
+                                <Rectangle Style="{StaticResource RMoreLine}"/>
+                                <Button Style="{StaticResource RbRow}" Command="{Binding ToggleLoupeCommand}" Tag="{Binding LoupeOn}"
+                                        ToolTip="Lupa (también con el botón derecho; [ ] tamaño, * _ aumento, / restablecer)">
+                                    <DockPanel><Border DockPanel.Dock="Right" Style="{StaticResource RKey}"><TextBlock Style="{StaticResource RKeyText}" Text="Z"/></Border><TextBlock Text="Lupa"/></DockPanel>
+                                </Button>
+                                <Button Style="{StaticResource RbRow}" Command="{Binding CycleModeCommand}" Tag="{Binding IsContinuous}" ToolTip="Cambia entre página a página, continuo y webtoon">
+                                    <DockPanel><Border DockPanel.Dock="Right" Style="{StaticResource RKey}"><TextBlock Style="{StaticResource RKeyText}" Text="V"/></Border><TextBlock Text="Lectura continua"/></DockPanel>
+                                </Button>
+                                <Button Style="{StaticResource RbRow}" Command="{Binding ToggleFlowCommand}" Tag="{Binding ShowFlow}" ToolTip="Carrusel con las miniaturas de las páginas (también llevando el ratón abajo)">
+                                    <DockPanel><Border DockPanel.Dock="Right" Style="{StaticResource RKey}"><TextBlock Style="{StaticResource RKeyText}" Text="S"/></Border><TextBlock Text="Miniaturas"/></DockPanel>
+                                </Button>
+                                <Button Style="{StaticResource RbRow}" Command="{Binding TogglePageInfoCommand}" Tag="{Binding ShowPageInfo}" ToolTip="Número de página y hora sobre la página">
+                                    <DockPanel><Border DockPanel.Dock="Right" Style="{StaticResource RKey}"><TextBlock Style="{StaticResource RKeyText}" Text="I"/></Border><TextBlock Text="Página y hora a la vista"/></DockPanel>
+                                </Button>
+                                <Rectangle Style="{StaticResource RMoreLine}"/>
+                                <Button Style="{StaticResource RbRow}" Command="{Binding ToggleBookmarkCommand}" Tag="{Binding IsBookmarked}" ToolTip="Poner o quitar un marcador en la página">
+                                    <DockPanel><Border DockPanel.Dock="Right" Style="{StaticResource RKey}"><TextBlock Style="{StaticResource RKeyText}" Text="Ctrl+M"/></Border><TextBlock Text="Marcar la página"/></DockPanel>
+                                </Button>
+                                <Button Style="{StaticResource RbRow}" Command="{Binding ToggleBookmarksCommand}" Tag="{Binding ShowInfo}" ToolTip="Marcadores e información del cómic">
+                                    <DockPanel><Border DockPanel.Dock="Right" Style="{StaticResource RKey}"><TextBlock Style="{StaticResource RKeyText}" Text="M"/></Border><TextBlock Text="Marcadores e información"/></DockPanel>
+                                </Button>
+                                <Button Style="{StaticResource RbRow}" Command="{Binding ToggleImagePanelCommand}" Tag="{Binding ShowImagePanel}" ToolTip="Brillo, contraste, gamma, fondo, lupa y ratón">
+                                    <DockPanel><Border DockPanel.Dock="Right" Style="{StaticResource RKey}"><TextBlock Style="{StaticResource RKeyText}" Text="C"/></Border><TextBlock Text="Opciones"/></DockPanel>
+                                </Button>
+                                <Button Style="{StaticResource RbRow}" Command="{Binding ToggleHelpCommand}" Tag="{Binding ShowHelp}" ToolTip="Atajos de teclado: verlos y cambiarlos">
+                                    <DockPanel><Border DockPanel.Dock="Right" Style="{StaticResource RKey}"><TextBlock Style="{StaticResource RKeyText}" Text="F1"/></Border><TextBlock Text="Ayuda y atajos"/></DockPanel>
+                                </Button>
+                            </StackPanel>
+                        </Border>
+                    </Popup>
+                </StackPanel>
+                <Button DockPanel.Dock="Left" Style="{StaticResource Rb}" Command="{Binding CloseCommand}" ToolTip="Cerrar (Esc)" AutomationProperties.Name="Cerrar">
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="✕"/><TextBlock x:Name="CloseText" Text="Cerrar" Margin="6,0,0,0"/></StackPanel>
+                </Button>
                 <!-- Solo dentro de Koma: seguir leyendo en una ventana propia, en la misma página -->
-                <Button Style="{StaticResource Rb}" Command="{Binding OpenSeparatelyCommand}" ToolTip="Seguir leyendo en una ventana aparte" Content="⧉ Ventana aparte"
-                        Visibility="{Binding CanOpenSeparately, Converter={StaticResource BoolToVisibility}}"/>
-                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13.5" Margin="8,0" MaxWidth="320" VerticalAlignment="Center"
+                <Button DockPanel.Dock="Left" Style="{StaticResource Rb}" Command="{Binding OpenSeparatelyCommand}" ToolTip="Seguir leyendo en una ventana aparte"
+                        AutomationProperties.Name="Ventana aparte" Visibility="{Binding CanOpenSeparately, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="⧉"/><TextBlock x:Name="SeparateText" Text="Ventana aparte" Margin="6,0,0,0"/></StackPanel>
+                </Button>
+                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13.5" Margin="8,0,0,0" VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}"/>
-                <Rectangle Style="{StaticResource RSep}"/>
-                <Button Style="{StaticResource Rb}" Command="{Binding PrevFileCommand}" IsEnabled="{Binding HasPrevFile}" ToolTip="Cómic anterior (Ctrl+←)" Content="⏪"/>
-                <Button Style="{StaticResource Rb}" Command="{Binding FirstCommand}" ToolTip="Primera (Inicio)" Content="⏮"/>
-                <Button Style="{StaticResource Rb}" Command="{Binding TurnLeftCommand}" ToolTip="Izquierda (←)" Content="◀"/>
-                <Button x:Name="IndicatorButton" Style="{StaticResource Rb}" Command="{Binding OpenGoToCommand}" ToolTip="Ir a página (G)" MinWidth="86">
-                    <TextBlock Text="{Binding Indicator}" FontFamily="{DynamicResource MonoFont}" Foreground="White"/>
-                </Button>
-                <Button Style="{StaticResource Rb}" Command="{Binding TurnRightCommand}" ToolTip="Derecha (→)" Content="▶"/>
-                <Button Style="{StaticResource Rb}" Command="{Binding LastCommand}" ToolTip="Última (Fin)" Content="⏭"/>
-                <Button Style="{StaticResource Rb}" Command="{Binding NextFileCommand}" IsEnabled="{Binding HasNextFile}" ToolTip="Cómic siguiente (Ctrl+→)" Content="⏩"/>
-                <Rectangle Style="{StaticResource RSep}"/>
-                <Button Style="{StaticResource Rb}" Command="{Binding SetFitCommand}" CommandParameter="{x:Static layout:FitMode.Width}"
-                        Tag="{Binding Fit, Converter={StaticResource EqualsTo}, ConverterParameter=Width}" ToolTip="Ajustar al ancho (A alterna ancho y alto)">
-                    <StackPanel Orientation="Horizontal"><TextBlock Text="Ancho"/><Border Style="{StaticResource RKey}"><TextBlock Style="{StaticResource RKeyText}" Text="A"/></Border></StackPanel>
-                </Button>
-                <Button Style="{StaticResource Rb}" Command="{Binding SetFitCommand}" CommandParameter="{x:Static layout:FitMode.Height}"
-                        Tag="{Binding Fit, Converter={StaticResource EqualsTo}, ConverterParameter=Height}" ToolTip="Ajustar al alto (A alterna ancho y alto)" Content="Alto"/>
-                <Button Style="{StaticResource Rb}" Command="{Binding SetFitCommand}" CommandParameter="{x:Static layout:FitMode.Page}"
-                        Tag="{Binding Fit, Converter={StaticResource EqualsTo}, ConverterParameter=Page}" ToolTip="Ajustar a la página" Content="Página"/>
-                <Button Style="{StaticResource Rb}" Command="{Binding SetFitCommand}" CommandParameter="{x:Static layout:FitMode.Original}"
-                        Tag="{Binding Fit, Converter={StaticResource EqualsTo}, ConverterParameter=Original}" ToolTip="Tamaño original">
-                    <StackPanel Orientation="Horizontal"><TextBlock Text="1:1"/><Border Style="{StaticResource RKey}"><TextBlock Style="{StaticResource RKeyText}" Text="W"/></Border></StackPanel>
-                </Button>
-                <Button Style="{StaticResource Rb}" Command="{Binding ZoomOutCommand}" ToolTip="Alejar (−)" Content="−"/>
-                <Button Style="{StaticResource Rb}" Command="{Binding ZoomResetCommand}" ToolTip="Restablecer el zoom (Ctrl+0)" MinWidth="52">
-                    <TextBlock Text="{Binding ZoomText}" FontFamily="{DynamicResource MonoFont}" Foreground="White"/>
-                </Button>
-                <Button Style="{StaticResource Rb}" Command="{Binding ZoomInCommand}" ToolTip="Acercar (+, Ctrl + rueda)" Content="+"/>
-                <Rectangle Style="{StaticResource RSep}"/>
-                <Button Style="{StaticResource Rb}" Command="{Binding ToggleDoubleCommand}" Tag="{Binding IsDouble}" ToolTip="Doble página (Ctrl+Mayús+← / →: desplazarla una página)">
-                    <StackPanel Orientation="Horizontal"><TextBlock Text="Doble"/><Border Style="{StaticResource RKey}"><TextBlock Style="{StaticResource RKeyText}" Text="D"/></Border></StackPanel>
-                </Button>
-                <Button Style="{StaticResource Rb}" Command="{Binding ToggleMangaCommand}" Tag="{Binding IsManga}" ToolTip="Modo manga: de derecha a izquierda">
-                    <StackPanel Orientation="Horizontal"><TextBlock Text="Manga"/><Border Style="{StaticResource RKey}"><TextBlock Style="{StaticResource RKeyText}" Text="J"/></Border></StackPanel>
-                </Button>
-                <Button Style="{StaticResource Rb}" Command="{Binding RotateLeftCommand}" ToolTip="Girar a la izquierda (L)" Content="⟲"/>
-                <Button Style="{StaticResource Rb}" Command="{Binding RotateCommand}" ToolTip="Girar a la derecha (R)">
-                    <StackPanel Orientation="Horizontal"><TextBlock Text="⟳"/><Border Style="{StaticResource RKey}"><TextBlock Style="{StaticResource RKeyText}" Text="R"/></Border></StackPanel>
-                </Button>
-                <Button Style="{StaticResource Rb}" Command="{Binding ToggleLoupeCommand}" Tag="{Binding LoupeOn}" ToolTip="Lupa (también con el botón derecho; [ ] tamaño, * _ aumento, / restablecer)">
-                    <StackPanel Orientation="Horizontal"><TextBlock Text="Lupa"/><Border Style="{StaticResource RKey}"><TextBlock Style="{StaticResource RKeyText}" Text="Z"/></Border></StackPanel>
-                </Button>
-                <Button Style="{StaticResource Rb}" Command="{Binding CycleModeCommand}" Tag="{Binding IsContinuous}" ToolTip="Página a página, continuo o webtoon">
-                    <StackPanel Orientation="Horizontal"><TextBlock Text="Continuo"/><Border Style="{StaticResource RKey}"><TextBlock Style="{StaticResource RKeyText}" Text="V"/></Border></StackPanel>
-                </Button>
-                <Rectangle Style="{StaticResource RSep}"/>
-                <Button Style="{StaticResource Rb}" Command="{Binding ToggleImagePanelCommand}" Tag="{Binding ShowImagePanel}" ToolTip="Opciones: brillo, contraste, gamma, fondo, lupa y ratón">
-                    <StackPanel Orientation="Horizontal"><TextBlock Text="Opciones"/><Border Style="{StaticResource RKey}"><TextBlock Style="{StaticResource RKeyText}" Text="C"/></Border></StackPanel>
-                </Button>
-                <Button Style="{StaticResource Rb}" Command="{Binding ToggleFlowCommand}" Tag="{Binding ShowFlow}" ToolTip="Carrusel de páginas: miniaturas (también llevando el ratón abajo)">
-                    <StackPanel Orientation="Horizontal"><TextBlock Text="Flow"/><Border Style="{StaticResource RKey}"><TextBlock Style="{StaticResource RKeyText}" Text="S"/></Border></StackPanel>
-                </Button>
-                <Button Style="{StaticResource Rb}" Command="{Binding ToggleBookmarkCommand}" Tag="{Binding IsBookmarked}" ToolTip="Poner o quitar un marcador en la página (Ctrl+M)">
-                    <StackPanel Orientation="Horizontal"><TextBlock Text="Marcar"/><Border Style="{StaticResource RKey}"><TextBlock Style="{StaticResource RKeyText}" Text="Ctrl+M"/></Border></StackPanel>
-                </Button>
-                <Button Style="{StaticResource Rb}" Command="{Binding ToggleBookmarksCommand}" Tag="{Binding ShowInfo}" ToolTip="Marcadores e información del cómic (M)">
-                    <StackPanel Orientation="Horizontal"><TextBlock Text="Marcadores"/><Border Style="{StaticResource RKey}"><TextBlock Style="{StaticResource RKeyText}" Text="M"/></Border></StackPanel>
-                </Button>
-                <Button Style="{StaticResource Rb}" Command="{Binding TogglePageInfoCommand}" Tag="{Binding ShowPageInfo}" ToolTip="Número de página y hora sobre la página (I)">
-                    <StackPanel Orientation="Horizontal"><TextBlock Text="Info"/><Border Style="{StaticResource RKey}"><TextBlock Style="{StaticResource RKeyText}" Text="I"/></Border></StackPanel>
-                </Button>
-                <Button Style="{StaticResource Rb}" Command="{Binding ToggleFullscreenCommand}" Tag="{Binding IsFullscreen}" ToolTip="Pantalla completa (F, doble clic)">
-                    <StackPanel Orientation="Horizontal"><TextBlock Text="⛶"/><Border Style="{StaticResource RKey}"><TextBlock Style="{StaticResource RKeyText}" Text="F"/></Border></StackPanel>
-                </Button>
-                <Button Style="{StaticResource Rb}" Command="{Binding ToggleHelpCommand}" Tag="{Binding ShowHelp}" ToolTip="Ayuda y atajos de teclado (F1)" Content="?"/>
-            </WrapPanel>
+            </DockPanel>
         </Border>
 
         <!-- ===================== Área de lectura ===================== -->
@@ -373,7 +422,7 @@
             </Border>
         </Grid>
 
-        <!-- ===================== Go to Flow ===================== -->
+        <!-- ===================== Carrusel de miniaturas ===================== -->
         <Border x:Name="FlowBar" Grid.Row="2" Height="210" Background="{StaticResource RFlowBrush}" BorderBrush="{StaticResource RLineBrush}" BorderThickness="0,1,0,0"
                 Visibility="{Binding ShowFlow, Converter={StaticResource BoolToVisibility}}">
             <ui:CoverFlow x:Name="Flow" ItemsSource="{Binding Thumbs}" SelectedIndex="{Binding FlowIndex}" ActivateCommand="{Binding OpenThumbCommand}" Radius="7"

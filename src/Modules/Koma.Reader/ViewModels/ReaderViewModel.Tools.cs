@@ -15,7 +15,7 @@ namespace Koma.Reader.ViewModels;
 
 /// <summary>
 /// Las funciones del lector alrededor de la página: ajustes y zoom, giro, doble página, modo manga, lupa, ajustes de
-/// imagen y fondo, Go to Flow, ir a página, marcadores, información, atajos y fin del archivo o capítulo.
+/// imagen y fondo, miniaturas, ir a página, marcadores, información, atajos y fin del archivo o capítulo.
 /// </summary>
 /// <summary>Una opción del modo nocturno.</summary>
 public sealed record NightOption(string Key, string Label);
@@ -671,7 +671,7 @@ public sealed partial class ReaderViewModel
         InfoRows = rows;
     }
 
-    // ------------------------------------------------------------ Go to Flow
+    // ------------------------------------------------------------ miniaturas
 
     [ObservableProperty] public partial IReadOnlyList<ThumbItem> Thumbs { get; private set; } = [];
     /// <summary>Miniatura central del carrusel (sigue a la página actual; elegir otra lleva a ella).</summary>

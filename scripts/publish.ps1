@@ -7,12 +7,12 @@
     scripts\publish.ps1 -NoInstaller   solo dist\ (publicado, firmado y verificado)
     scripts\publish.ps1 -SelfSigned    con el certificado propio CN=Koma (pruebas en este equipo; Smart App Control lo bloquea)
 
-  Compilación en GitHub Actions (.github\workflows\compilar.yml del repositorio público), donde firma SignPath:
+  Compilación en GitHub Actions (.github\workflows\compilar.yml del repositorio público), sin firmar:
     scripts\publish.ps1 -Unsigned -NoInstaller [-MsixPublisher <sujeto>]
                                        dist\ sin firmar; con -MsixPublisher también Koma-menu.msix (sin firmar) con ese
                                        editor, que tiene que ser exactamente el sujeto del certificado que lo firmará
     scripts\publish.ps1 -Unsigned -UseDist
-                                       el instalador (sin firmar) desde el dist\ que ya está, con los archivos firmados
+                                       el instalador (sin firmar) desde el dist\ que ya está
     scripts\publish.ps1 -NotesFile <archivo>
                                        solo escribe las notas de la versión (la sección del CHANGELOG) en ese archivo
 
@@ -194,7 +194,7 @@ if (-not (Test-Path (Join-Path $dist 'libvlc\win-x64\libvlc.dll'))) { throw 'dot
 
 Step '2/6 Certificado'
 if ($Unsigned) {
-    Write-Host 'Sin firmar (-Unsigned): la firma la pone SignPath después.'
+    Write-Host 'Sin firmar (-Unsigned).'
 }
 elseif ($commercial) {
     Write-Host "Certum: $($cert.Subject)"
@@ -230,7 +230,7 @@ $own = @(Get-ChildItem $dist -File | Where-Object { $_.Name -eq 'Koma.exe' -or $
 if ($own.Count -lt 2) { throw 'No encontré los binarios propios en dist\.' }
 $toSign = @($own | ForEach-Object FullName)
 if ($Unsigned) {
-    Write-Host "Sin firmar: $($own.Count) binarios propios (Koma*.exe, Koma*.dll) para SignPath."
+    Write-Host "Sin firmar: $($own.Count) binarios propios (Koma*.exe, Koma*.dll)."
     $toSign = @()
 }
 elseif ($commercial) {
@@ -300,7 +300,7 @@ finally {
 Step '5/6 Verificando firmas y arranque'
 $bad = @()
 if ($Unsigned) {
-    # Lo propio, firmado por SignPath (-UseDist) o todavía sin firmar; lo de terceros no se toca.
+    # Lo propio, ya firmado por fuera (-UseDist) o todavía sin firmar; lo de terceros no se toca.
     $signed = @($own | Where-Object { (Get-AuthenticodeSignature $_.FullName).Status -eq 'Valid' })
     Write-Host "  $($signed.Count) de $($own.Count) binarios propios con firma válida."
 }

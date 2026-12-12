@@ -22,8 +22,8 @@ public sealed partial class SeriesDetailViewModel(MangaViewsContext context) : M
 {
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasDetail), nameof(Title), nameof(Subtitle), nameof(ContinueLabel), nameof(HasContinue), nameof(KindText),
-        nameof(PublicationText), nameof(IsReady), nameof(MoveLabel), nameof(IsMerged), nameof(MergedText), nameof(Synopsis), nameof(CanTranslate),
-        nameof(IsLocal), nameof(CanRefreshFromSource))]
+        nameof(PublicationText), nameof(HasKind), nameof(HasPublication), nameof(IsReady), nameof(MoveLabel), nameof(IsMerged), nameof(MergedText),
+        nameof(Synopsis), nameof(CanTranslate), nameof(IsLocal), nameof(CanRefreshFromSource))]
     public partial MangaSeriesDetail? Detail { get; private set; }
 
     [ObservableProperty]
@@ -34,6 +34,13 @@ public sealed partial class SeriesDetailViewModel(MangaViewsContext context) : M
     public string Title => Detail?.Title ?? "";
     public string KindText => Detail is null ? "" : MangaFormat.Kind(Detail.Kind);
     public string PublicationText => Detail is null ? "" : MangaFormat.Publication(Detail.Status);
+
+    /// <summary>Hay tipo y estado de publicación que mostrar (una serie sin fuente ni metadatos no los tiene: sin etiqueta vacía).</summary>
+    public bool HasKind => KindText.Length > 0;
+    public bool HasPublication => PublicationText.Length > 0;
+
+    /// <summary>Algún capítulo tiene nombre; si ninguno lo tiene, la lista no repite «Sin nombre» en todas las filas.</summary>
+    public bool AnyChapterTitle => Chips.Any(c => c.HasTitle);
     public bool IsReady => Detail?.Root == MangaRoot.Ready;
     public string MoveLabel => IsReady ? "Devolver a la Biblioteca" : "Mover a Listas";
     public bool IsMerged => Detail?.Feeders > 0;
@@ -163,14 +170,14 @@ public sealed partial class SeriesDetailViewModel(MangaViewsContext context) : M
         if (Detail is null) return;
         var read = Chips.Count(c => c.State == CatalogChapterState.Read);
         var onDisk = Chips.Count(c => c.IsOnDisk);
-        Facts =
-        [
-            new(MangaFormat.Number(read), "leídos"),
-            new(MangaFormat.Number(onDisk), "en disco"),
-            new(Catalog?.LatestInSource ?? MangaFormat.Number(Detail.Chapters), $"en {Detail.SourceName}"),
-            new(Catalog?.LatestPublished ?? "—", "publicados"),
-        ];
+        // Una serie de tu biblioteca (sin fuente) no tiene «en la fuente» (sería repetir «en disco»), y «publicados» solo
+        // si se sabe (por los metadatos); con fuente van siempre las cuatro cifras.
+        var facts = new List<HomeNumber> { new(MangaFormat.Number(read), "leídos"), new(MangaFormat.Number(onDisk), "en disco") };
+        if (!IsLocal) facts.Add(new(Catalog?.LatestInSource ?? MangaFormat.Number(Detail.Chapters), $"en {Detail.SourceName}"));
+        if (!IsLocal || Catalog?.LatestPublished is not null) facts.Add(new(Catalog?.LatestPublished ?? "—", "publicados"));
+        Facts = facts;
         OnPropertyChanged(nameof(Facts));
+        OnPropertyChanged(nameof(AnyChapterTitle));
         NotifyIncomplete();
 
         // Lo leído de la serie: los capítulos terminados más lo que va de los que están a medias.

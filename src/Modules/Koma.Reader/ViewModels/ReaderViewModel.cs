@@ -39,7 +39,7 @@ public enum ScrollTarget
 /// páginas en streaming (<see cref="PageLoader{T}"/>, con caché en MB y precarga de las dos vistas siguientes), simple o
 /// doble página con portada sola, páginas anchas solas y «desplazar el par», modo manga automático, ajustes W/H/P/O,
 /// zoom y giro, y los modos continuo y webtoon. Las herramientas (marcadores, información,
-/// Go to Flow, ajustes de imagen, atajos, fin de capítulo) van en ReaderViewModel.Tools.cs; la navegación y la columna
+/// miniaturas, ajustes de imagen, atajos, fin de capítulo) van en ReaderViewModel.Tools.cs; la navegación y la columna
 /// continua, en ReaderViewModel.Navigation.cs.
 /// </summary>
 public sealed partial class ReaderViewModel : ObservableObject, IAsyncDisposable
@@ -47,7 +47,7 @@ public sealed partial class ReaderViewModel : ObservableObject, IAsyncDisposable
     /// <summary>Abre el origen de un archivo o carpeta (en la app, <see cref="PageSource.OpenAsync"/> con las opciones de Koma).</summary>
     public delegate Task<IPageSource> SourceOpener(string path, CancellationToken ct);
 
-    /// <summary>Alto de las miniaturas de Go to Flow (px).</summary>
+    /// <summary>Alto de las miniaturas del carrusel (px).</summary>
     public const int ThumbHeight = 240;
 
     private readonly IReaderSettingsStore _settingsStore;

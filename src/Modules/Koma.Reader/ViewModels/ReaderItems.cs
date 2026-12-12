@@ -43,7 +43,7 @@ public sealed partial class StripItem(int position) : ObservableObject
     public string Label => $"Página {Position + 1}";
 }
 
-/// <summary>Una miniatura de Go to Flow.</summary>
+/// <summary>Una miniatura del carrusel de páginas.</summary>
 public sealed partial class ThumbItem(int position) : ObservableObject
 {
     public int Position { get; } = position;

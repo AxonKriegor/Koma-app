@@ -192,6 +192,14 @@
         <Setter Property="Padding" Value="0"/>
     </Style>
 
+    <!-- Botón cuadrado de dos estados cuyo icono dice en cuál está (p. ej. orden ascendente o descendente): no se resalta
+         al marcarlo. -->
+    <Style x:Key="BtnToggleIcon" TargetType="ToggleButton" BasedOn="{StaticResource BtnBase}">
+        <Setter Property="Foreground" Value="{DynamicResource Fg2Brush}"/>
+        <Setter Property="Width" Value="34"/>
+        <Setter Property="Padding" Value="0"/>
+    </Style>
+
     <!-- Tarjeta de cifra (KPI) pulsable -->
     <Style x:Key="KpiButton" TargetType="Button">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
@@ -285,6 +293,41 @@
                                         Visibility="{Binding Badge, Converter={StaticResource NotNullToVisibility}, FallbackValue=Collapsed}">
                                     <TextBlock Text="{Binding Badge}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource WarnBrush}"/>
                                 </Border>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource FgBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                            <Setter TargetName="Bar" Property="Visibility" Value="Visible"/>
+                            <Setter Property="Foreground" Value="{DynamicResource FgBrush}"/>
+                            <Setter TargetName="Ic" Property="Foreground" Value="{DynamicResource AccentHiBrush}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- El mismo elemento con el menú reducido a iconos (mientras se lee dentro de Koma): solo el icono, centrado, y el
+         contador como un punto. -->
+    <Style x:Key="NavItemIcon" TargetType="RadioButton" BasedOn="{StaticResource NavItem}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Grid>
+                        <Border x:Name="Bar" Width="3" HorizontalAlignment="Left" Margin="-10,9,0,9" CornerRadius="0,3,3,0"
+                                Background="{DynamicResource AccentBrush}" Visibility="Collapsed"/>
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="8">
+                            <Grid>
+                                <c:Icon x:Name="Ic" Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                                        Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Ellipse Width="7" Height="7" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,6,0" Fill="{DynamicResource WarnBrush}"
+                                         Visibility="{Binding Badge, Converter={StaticResource NotNullToVisibility}, FallbackValue=Collapsed}"/>
                             </Grid>
                         </Border>
                     </Grid>

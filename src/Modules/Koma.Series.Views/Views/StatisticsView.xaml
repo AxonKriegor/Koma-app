@@ -55,16 +55,17 @@
                         <TextBlock Style="{DynamicResource Eyebrow}" Text="episodios vistos"/>
                     </StackPanel>
                 </Border>
-                <Border Style="{DynamicResource Kpi}">
+                <!-- Etiquetas cortas (la tarjeta es angosta); el detalle va en el cartel. -->
+                <Border Style="{DynamicResource Kpi}" ToolTip="Tiempo visto, estimado con la duración de cada episodio marcado como visto">
                     <StackPanel>
                         <TextBlock Style="{DynamicResource KpiValue}" Text="{Binding EstimatedText}"/>
-                        <TextBlock Style="{DynamicResource Eyebrow}" Text="vistas (estimadas por duración)"/>
+                        <TextBlock Style="{DynamicResource Eyebrow}" Text="tiempo estimado"/>
                     </StackPanel>
                 </Border>
-                <Border Style="{DynamicResource Kpi}">
+                <Border Style="{DynamicResource Kpi}" ToolTip="Tiempo visto, medido por el reproductor de Koma">
                     <StackPanel>
                         <TextBlock Style="{DynamicResource KpiValue}" Text="{Binding MeasuredText}"/>
-                        <TextBlock Style="{DynamicResource Eyebrow}" Text="medidas por el reproductor"/>
+                        <TextBlock Style="{DynamicResource Eyebrow}" Text="tiempo en el reproductor"/>
                     </StackPanel>
                 </Border>
                 <Border Style="{DynamicResource Kpi}">

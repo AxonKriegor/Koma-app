@@ -22,9 +22,16 @@ public partial class MainWindow : Window
         {
             if (e.PropertyName == nameof(Koma.UI.Services.NavigationService.Current)) ShowCurrent();
         };
+        viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ShellViewModel.IsMenuCompact)) ApplyFullScreen();
+        };
         Loaded += (_, _) => ShowCurrent();
         ShowCurrent();
     }
+
+    /// <summary>Ancho del menú lateral: completo y reducido a iconos (mientras se lee dentro de Koma).</summary>
+    private const double MenuWidth = 236, CompactMenuWidth = 56;
 
     // ===================== Pantalla completa (modo cine) =====================
 
@@ -64,7 +71,7 @@ public partial class MainWindow : Window
         var pageFull = _fullscreenPage is { IsFullscreen: true };
         Root.RowDefinitions[0].Height = new GridLength(pageFull ? 0 : 44);
         Root.RowDefinitions[2].Height = new GridLength(pageFull ? 0 : 26);
-        MenuColumn.Width = new GridLength(pageFull ? 0 : 236);
+        MenuColumn.Width = new GridLength(pageFull ? 0 : _viewModel.IsMenuCompact ? CompactMenuWidth : MenuWidth);
         PageFrame.BorderThickness = new Thickness(pageFull ? 0 : 1, pageFull ? 0 : 1, 0, 0);
         PageFrame.CornerRadius = new CornerRadius(pageFull ? 0 : 12, 0, 0, 0);
         if (!IsLoaded) return; // al cargarse se vuelve a llamar

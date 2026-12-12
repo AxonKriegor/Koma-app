@@ -74,7 +74,7 @@
                         <Grid Grid.Column="2" VerticalAlignment="Center" Margin="0,0,10,0">
                             <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"
                                        Visibility="{Binding HasTitle, Converter={StaticResource BoolToVisibility}}"/>
-                            <TextBlock Text="Sin nombre" Foreground="{DynamicResource MutedBrush}" FontStyle="Italic"
+                            <TextBlock x:Name="Untitled" Text="Sin nombre" Foreground="{DynamicResource MutedBrush}" FontStyle="Italic"
                                        Visibility="{Binding HasTitle, Converter={StaticResource InverseBoolToVisibility}}"/>
                         </Grid>
                         <TextBlock Grid.Column="3" Style="{DynamicResource Muted}" FontSize="11.5" Margin="0,0,12,0" MaxWidth="230" VerticalAlignment="Center"
@@ -107,6 +107,10 @@
                     <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
                         <Setter TargetName="Row" Property="Background" Value="{DynamicResource HoverBrush}"/>
                     </Trigger>
+                    <!-- Si ningún capítulo de la serie tiene nombre, «Sin nombre» en todas las filas solo hace ruido. -->
+                    <DataTrigger Binding="{Binding DataContext.AnyChapterTitle, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="False">
+                        <Setter TargetName="Untitled" Property="Visibility" Value="Collapsed"/>
+                    </DataTrigger>
                     <DataTrigger Binding="{Binding StateKey}" Value="read">
                         <Setter TargetName="Dot" Property="Background" Value="{DynamicResource AccentBrush}"/>
                         <Setter TargetName="State" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
@@ -160,8 +164,13 @@
                 </Border>
                 <StackPanel Grid.Column="1" Margin="20,0,0,0">
                     <WrapPanel>
-                        <Border Style="{DynamicResource StatePill}" Tag="accent" Margin="0,0,6,4"><TextBlock Style="{DynamicResource StatePillText}" Text="{Binding PublicationText}"/></Border>
-                        <Border Style="{DynamicResource StatePill}" Tag="mute" Margin="0,0,6,4"><TextBlock Style="{DynamicResource StatePillText}" Text="{Binding KindText}"/></Border>
+                        <!-- Sin estado de publicación o sin tipo (una serie sin fuente ni metadatos) no se deja la etiqueta vacía. -->
+                        <Border Style="{DynamicResource StatePill}" Tag="accent" Margin="0,0,6,4" Visibility="{Binding HasPublication, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Style="{DynamicResource StatePillText}" Text="{Binding PublicationText}"/>
+                        </Border>
+                        <Border Style="{DynamicResource StatePill}" Tag="mute" Margin="0,0,6,4" Visibility="{Binding HasKind, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Style="{DynamicResource StatePillText}" Text="{Binding KindText}"/>
+                        </Border>
                         <Border Style="{DynamicResource StatePill}" Tag="mute" Margin="0,0,6,4"><TextBlock Style="{DynamicResource StatePillText}" Text="{Binding Detail.SourceName}"/></Border>
                         <Border Style="{DynamicResource StatePill}" Tag="info" Margin="0,0,6,4" Visibility="{Binding HasAnime, Converter={StaticResource BoolToVisibility}}">
                             <TextBlock Style="{DynamicResource StatePillText}" Text="+ anime enlazado (AniList)"/>
@@ -251,17 +260,22 @@
             <!-- ===================== Capítulos ===================== -->
             <StackPanel Visibility="{Binding SelectedTab, Converter={StaticResource EqualsToVisibility}, ConverterParameter=Chapters}">
                 <WrapPanel Margin="0,0,0,12">
-                    <TextBlock Style="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" Text="Rango:"/>
-                    <TextBox Width="70" Text="{Binding RangeFrom, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Desde el capítulo"/>
-                    <TextBlock VerticalAlignment="Center" Margin="6,0" Text="–"/>
-                    <TextBox Width="70" Text="{Binding RangeTo, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Hasta el capítulo"/>
-                    <Button Style="{DynamicResource Btn}" Margin="8,0,16,0" Content="Descargar rango" Command="{Binding DownloadRangeCommand}"/>
+                    <!-- Descargar un rango y el scan preferido son de una fuente: en una serie de tu biblioteca (sin fuente) no van. -->
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding IsLocal, Converter={StaticResource InverseBoolToVisibility}}">
+                        <TextBlock Style="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" Text="Rango:"/>
+                        <TextBox Width="70" Text="{Binding RangeFrom, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Desde el capítulo"/>
+                        <TextBlock VerticalAlignment="Center" Margin="6,0" Text="–"/>
+                        <TextBox Width="70" Text="{Binding RangeTo, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Hasta el capítulo"/>
+                        <Button Style="{DynamicResource Btn}" Margin="8,0,16,0" Content="Descargar rango" Command="{Binding DownloadRangeCommand}"/>
+                    </StackPanel>
                     <TextBlock Style="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" Text="Leídos hasta el:"/>
                     <TextBox Width="70" Text="{Binding MarkReadUntil, UpdateSourceTrigger=PropertyChanged}" Tag="cap." AutomationProperties.Name="Marcar leídos hasta el capítulo"
                              ToolTip="Capítulo hasta el que marcar como leídos los que están en disco"/>
                     <Button Style="{DynamicResource BtnGhost}" Margin="6,0,16,0" Content="Marcar leídos" Command="{Binding MarkReadUntilCommand}"/>
-                    <TextBlock Style="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" Text="Scan preferido:"/>
-                    <ComboBox Width="170" ItemsSource="{Binding ScanGroups}" SelectedItem="{Binding SelectedScan}" AutomationProperties.Name="Scan preferido"/>
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding IsLocal, Converter={StaticResource InverseBoolToVisibility}}">
+                        <TextBlock Style="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" Text="Scan preferido:"/>
+                        <ComboBox Width="170" ItemsSource="{Binding ScanGroups}" SelectedItem="{Binding SelectedScan}" AutomationProperties.Name="Scan preferido"/>
+                    </StackPanel>
                 </WrapPanel>
                 <!-- Tomos, agregar desde el equipo y cómo se ve la lista -->
                 <DockPanel Margin="0,0,0,12">

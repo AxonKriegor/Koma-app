@@ -10,7 +10,7 @@ namespace Koma.App.Settings;
 /// <summary>Un dato de Acerca de.</summary>
 internal sealed record AboutFact(string Label, string Value, bool Mono = false);
 
-/// <summary>Ajustes › Acerca de: versión, contrato, entorno y carpetas.</summary>
+/// <summary>Ajustes › Acerca de: versión, entorno y carpetas.</summary>
 internal sealed partial class AboutViewModel : ISettingsSection
 {
     private readonly AppPaths _paths;
@@ -21,11 +21,10 @@ internal sealed partial class AboutViewModel : ISettingsSection
         Updates = updates;
         Facts =
         [
+        // El contrato entre procesos y el número de proceso son datos técnicos: están en Sistema › Diagnóstico.
         new("Versión", KomaVersion.Current),
-        new("Contrato entre procesos", $"v{ContractInfo.Version}"),
         new(".NET", RuntimeInformation.FrameworkDescription),
         new("Windows", Environment.OSVersion.VersionString),
-        new("Proceso del shell", $"pid {Environment.ProcessId} · {(Environment.Is64BitProcess ? "64 bits" : "32 bits")}"),
         new("Ejecutable", Environment.ProcessPath ?? "—", Mono: true),
         new("Instalación", AppPaths.InstallDirectory, Mono: true),
         new("Datos internos", paths.DataDirectory, Mono: true),

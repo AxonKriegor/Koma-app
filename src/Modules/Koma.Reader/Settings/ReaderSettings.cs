@@ -68,7 +68,7 @@ public sealed partial record ReaderSettings
     public bool ShowTimeInInfo { get; init; } = true;
     /// <summary>Barras de herramientas y de estado a la vista (SHOW_TOOLBARS, tecla H).</summary>
     public bool ShowBars { get; init; } = true;
-    /// <summary>Go to Flow aparece al llevar el ratón al borde de abajo (DISABLE_MOUSE_OVER_GOTO_FLOW al revés).</summary>
+    /// <summary>Las miniaturas aparecen al llevar el ratón al borde de abajo.</summary>
     public bool FlowOnHover { get; init; } = true;
     /// <summary>Esc, sin nada que cerrar, cierra el lector; si no, solo cancela.</summary>
     public bool EscapeQuits { get; init; } = true;

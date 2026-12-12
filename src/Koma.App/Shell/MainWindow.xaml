@@ -469,16 +469,29 @@
             </Grid.ColumnDefinitions>
 
             <DockPanel Background="{DynamicResource ChromeBrush}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                    <ScrollViewer.Style>
+                        <!-- Reducido a iconos, el menú se desplaza con la rueda pero sin barra: le quitaría ancho a los iconos -->
+                        <Style TargetType="ScrollViewer">
+                            <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsMenuCompact}" Value="True">
+                                    <Setter Property="VerticalScrollBarVisibility" Value="Hidden"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ScrollViewer.Style>
                     <ItemsControl ItemsSource="{Binding Groups}" Margin="10,0,10,10" Focusable="False">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type shell:NavGroupViewModel}">
                                 <StackPanel>
                                     <!-- General y Sistema: solo el título -->
-                                    <TextBlock Text="{Binding Title}" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}" Margin="10,14,10,4"
+                                    <TextBlock x:Name="GroupTitle" Text="{Binding Title}" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}" Margin="10,14,10,4"
                                                Visibility="{Binding IsCollapsible, Converter={StaticResource InverseBoolToVisibility}}"/>
+                                    <!-- Con el menú reducido a iconos, en vez del título va un espacio -->
+                                    <Border x:Name="GroupGap" Height="8" Visibility="Collapsed"/>
                                     <!-- Manga, Lector, Series y Herramientas: menú desplegable con el símbolo de Koma en el color de su área -->
-                                    <Button Style="{StaticResource PlainButton}" Command="{Binding ToggleCommand}" Margin="0,8,0,2" HorizontalAlignment="Stretch"
+                                    <Button x:Name="HeadButton" Style="{StaticResource PlainButton}" Command="{Binding ToggleCommand}" Margin="0,8,0,2" HorizontalAlignment="Stretch"
                                             HorizontalContentAlignment="Stretch" AutomationProperties.Name="{Binding Title}"
                                             ToolTip="Mostrar u ocultar" Visibility="{Binding IsCollapsible, Converter={StaticResource BoolToVisibility}}">
                                         <Border x:Name="Head" CornerRadius="8" Padding="8,6" Background="Transparent">
@@ -486,7 +499,7 @@
                                                 <!-- Flecha: a la derecha cerrado, hacia abajo abierto -->
                                                 <Path x:Name="Chevron" DockPanel.Dock="Right" Data="M2,0 L6,4 L2,8" Width="8" Height="8" Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.6"
                                                       StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                                                <shell:AreaLogo Area="{Binding Area}" Width="22" Height="22" Margin="0,0,9,0"/>
+                                                <shell:AreaLogo x:Name="HeadLogo" Area="{Binding Area}" Width="22" Height="22" Margin="0,0,9,0"/>
                                                 <TextBlock x:Name="HeadText" Text="{Binding Label}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource Fg2Brush}" VerticalAlignment="Center"/>
                                             </DockPanel>
                                         </Border>
@@ -496,7 +509,7 @@
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate DataType="{x:Type shell:NavSectionViewModel}">
                                                 <StackPanel>
-                                                    <Button Style="{StaticResource PlainButton}" Command="{Binding ToggleCommand}" HorizontalAlignment="Stretch"
+                                                    <Button x:Name="SubButton" Style="{StaticResource PlainButton}" Command="{Binding ToggleCommand}" HorizontalAlignment="Stretch"
                                                             HorizontalContentAlignment="Stretch" AutomationProperties.Name="{Binding Title}" Margin="0,1"
                                                             Visibility="{Binding HasHeader, Converter={StaticResource BoolToVisibility}}">
                                                         <Border x:Name="SubHead" CornerRadius="8" Height="34" Padding="10,0" Background="Transparent">
@@ -512,8 +525,14 @@
                                                     <ItemsControl x:Name="SectionItems" ItemsSource="{Binding Items}" Focusable="False">
                                                         <ItemsControl.ItemTemplate>
                                                             <DataTemplate DataType="{x:Type shell:NavItemViewModel}">
-                                                                <RadioButton Style="{StaticResource NavItem}" Content="{Binding Title}" Tag="{Binding Icon}"
+                                                                <RadioButton x:Name="Item" Style="{StaticResource NavItem}" Content="{Binding Title}" Tag="{Binding Icon}"
                                                                              IsChecked="{Binding IsSelected, Mode=TwoWay}" AutomationProperties.Name="{Binding Title}"/>
+                                                                <DataTemplate.Triggers>
+                                                                    <DataTrigger Binding="{Binding DataContext.IsMenuCompact, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                                                                        <Setter TargetName="Item" Property="Style" Value="{StaticResource NavItemIcon}"/>
+                                                                        <Setter TargetName="Item" Property="ToolTip" Value="{Binding Title}"/>
+                                                                    </DataTrigger>
+                                                                </DataTemplate.Triggers>
                                                             </DataTemplate>
                                                         </ItemsControl.ItemTemplate>
                                                     </ItemsControl>
@@ -533,6 +552,15 @@
                                                     <Trigger SourceName="SubHead" Property="IsMouseOver" Value="True">
                                                         <Setter TargetName="SubHead" Property="Background" Value="{DynamicResource SurfaceBrush}"/>
                                                     </Trigger>
+                                                    <!-- Menú reducido a iconos: el submenú queda en su icono y sus elementos, sin sangría -->
+                                                    <DataTrigger Binding="{Binding DataContext.IsMenuCompact, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                                                        <Setter TargetName="SubChevron" Property="Visibility" Value="Collapsed"/>
+                                                        <Setter TargetName="SubText" Property="Visibility" Value="Collapsed"/>
+                                                        <Setter TargetName="SubHead" Property="Padding" Value="9,0"/>
+                                                        <Setter TargetName="SubHead" Property="HorizontalAlignment" Value="Center"/>
+                                                        <Setter TargetName="SectionItems" Property="Margin" Value="0"/>
+                                                        <Setter TargetName="SubButton" Property="ToolTip" Value="{Binding Title}"/>
+                                                    </DataTrigger>
                                                 </DataTemplate.Triggers>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
@@ -549,6 +577,17 @@
                                     <Trigger SourceName="Head" Property="IsMouseOver" Value="True">
                                         <Setter TargetName="Head" Property="Background" Value="{DynamicResource SurfaceBrush}"/>
                                     </Trigger>
+                                    <!-- Menú reducido a iconos (mientras se lee dentro de Koma): sin títulos ni flechas -->
+                                    <DataTrigger Binding="{Binding DataContext.IsMenuCompact, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                                        <Setter TargetName="GroupTitle" Property="Visibility" Value="Collapsed"/>
+                                        <Setter TargetName="GroupGap" Property="Visibility" Value="Visible"/>
+                                        <Setter TargetName="Chevron" Property="Visibility" Value="Collapsed"/>
+                                        <Setter TargetName="HeadText" Property="Visibility" Value="Collapsed"/>
+                                        <Setter TargetName="HeadLogo" Property="Margin" Value="0"/>
+                                        <Setter TargetName="Head" Property="Padding" Value="7,6"/>
+                                        <Setter TargetName="Head" Property="HorizontalAlignment" Value="Center"/>
+                                        <Setter TargetName="HeadButton" Property="ToolTip" Value="{Binding Label}"/>
+                                    </DataTrigger>
                                 </DataTemplate.Triggers>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -575,16 +614,7 @@
                 <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Margin="18,0,0,0">
                     <Run Text="Koma"/> <Run Text="{Binding Version, Mode=OneWay}" Style="{StaticResource B}"/>
                 </TextBlock>
-                <Button DockPanel.Dock="Left" Style="{StaticResource PlainButton}" Command="{Binding OpenProcessesCommand}" ToolTip="Ajustes › Procesos"
-                        Margin="0,0,18,0" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}">
-                    <StackPanel Orientation="Horizontal">
-                        <Ellipse Width="7" Height="7" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{DynamicResource GoodBrush}"/>
-                        <TextBlock><Run Text="Procesos:"/> <Run Text="{Binding ProcessesText, Mode=OneWay}" Style="{StaticResource B}"/></TextBlock>
-                    </StackPanel>
-                </Button>
-                <TextBlock DockPanel.Dock="Left" Margin="0,0,18,0" VerticalAlignment="Center">
-                    <Run Text="Memoria:"/> <Run Text="{Binding MemoryText, Mode=OneWay}" Style="{StaticResource B}"/>
-                </TextBlock>
+                <!-- Los procesos y la memoria son datos técnicos: están en Sistema › Diagnóstico. -->
                 <Button DockPanel.Dock="Left" Style="{StaticResource PlainButton}" Command="{Binding OpenShareCommand}" ToolTip="Sistema › Compartir"
                         Margin="0,0,18,0" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}">
                     <StackPanel Orientation="Horizontal">

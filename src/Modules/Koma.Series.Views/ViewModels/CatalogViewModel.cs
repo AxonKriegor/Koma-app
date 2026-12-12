@@ -130,9 +130,11 @@ public sealed partial class CatalogViewModel : SeriesPageViewModel
 
     public IReadOnlyList<string> Kinds { get; } = [AllKinds, AnimeKind, SeriesKind];
 
-    public IReadOnlyList<CatalogFilterOption> StatusOptions { get; } =
+    public IReadOnlyList<CatalogFilterOption> StatusOptions => AllStatusOptions;
+
+    private static readonly IReadOnlyList<CatalogFilterOption> AllStatusOptions =
     [
-        new("Todas", null),
+        new("Todos los estados", null),
         new(SeriesFormat.Status(PersonalStatus.Watching), PersonalStatus.Watching),
         new(SeriesFormat.Status(PersonalStatus.Pending), PersonalStatus.Pending),
         new(SeriesFormat.Status(PersonalStatus.Paused), PersonalStatus.Paused),
@@ -144,7 +146,7 @@ public sealed partial class CatalogViewModel : SeriesPageViewModel
     public partial string Kind { get; set; } = AllKinds;
 
     [ObservableProperty]
-    public partial CatalogFilterOption? StatusFilter { get; set; }
+    public partial CatalogFilterOption? StatusFilter { get; set; } = AllStatusOptions[0];
 
     [ObservableProperty]
     public partial string SearchText { get; set; } = "";

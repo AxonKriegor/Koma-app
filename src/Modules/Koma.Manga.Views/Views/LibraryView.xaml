@@ -29,6 +29,9 @@
                     <TextBlock Style="{DynamicResource Muted}" Text="{Binding Subtitle}" VerticalAlignment="Center"/>
                     <Button Style="{DynamicResource BtnLink}" Margin="14,0,0,0" VerticalAlignment="Center" Content="{Binding ReadyText}" Command="{Binding GoToReadyCommand}"
                             ToolTip="Las series terminadas y archivadas" Visibility="{Binding HasReady, Converter={StaticResource BoolToVisibility}}"/>
+                    <!-- Junto a la cuenta de series (y no en la fila de filtros, donde quedaba solo en otra línea). -->
+                    <Button Style="{DynamicResource BtnLink}" Margin="14,0,0,0" VerticalAlignment="Center" Content="Quitar filtros" Command="{Binding ClearFiltersCommand}"
+                            Visibility="{Binding HasFilters, Converter={StaticResource BoolToVisibility}}"/>
                     <TextBlock Style="{DynamicResource Muted}" Margin="14,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentHiBrush}"
                                Text="{Binding Busy}" Visibility="{Binding IsWorking, Converter={StaticResource BoolToVisibility}}"/>
                 </StackPanel>
@@ -105,18 +108,24 @@
                 <RadioButton Style="{DynamicResource Chip}" GroupName="LibraryKind" Content="Manhua" IsChecked="{Binding KindFilter, Converter={StaticResource EqualsTo}, ConverterParameter=Manhua}"/>
             </WrapPanel>
             <WrapPanel Margin="0,10,0,0">
-                <TextBox Style="{DynamicResource SearchBox}" Width="240" Margin="0,0,10,0" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=300}"
+                <!-- Los anchos están medidos para que toda la fila quepa en la ventana por omisión (1280) con el menú abierto. -->
+                <TextBox Style="{DynamicResource SearchBox}" Width="200" Margin="0,0,10,0" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=300}"
                          Tag="Filtrar por título…" AutomationProperties.Name="Filtrar por título"/>
                 <ComboBox Width="160" Margin="0,0,6,0" ItemsSource="{Binding SortOptions}" DisplayMemberPath="Label" SelectedValuePath="Value"
                           SelectedValue="{Binding Sort}" AutomationProperties.Name="Orden"/>
-                <CheckBox Style="{DynamicResource Switch}" VerticalAlignment="Center" Margin="4,0,14,0" IsChecked="{Binding Descending}" Content="Descendente"/>
+                <!-- El sentido del orden, pegado al desplegable: la flecha dice cuál es. -->
+                <ToggleButton Style="{DynamicResource BtnToggleIcon}" Margin="0,0,10,0" IsChecked="{Binding Descending}"
+                              ToolTip="Sentido del orden: ascendente (flecha arriba) o descendente (flecha abajo)" AutomationProperties.Name="Orden descendente">
+                    <Grid>
+                        <c:Icon Data="{StaticResource IconArrowUp}" Size="14" Visibility="{Binding Descending, Converter={StaticResource InverseBoolToVisibility}}"/>
+                        <c:Icon Data="{StaticResource IconArrowDown}" Size="14" Visibility="{Binding Descending, Converter={StaticResource BoolToVisibility}}"/>
+                    </Grid>
+                </ToggleButton>
                 <ComboBox Width="170" Margin="0,0,10,0" ItemsSource="{Binding TagOptions}" DisplayMemberPath="Label" SelectedValuePath="Value"
                           SelectedValue="{Binding TagId}" AutomationProperties.Name="Etiqueta"/>
                 <ComboBox Width="170" Margin="0,0,10,0" ItemsSource="{Binding GenreOptions}" DisplayMemberPath="Label" SelectedValuePath="Value"
                           SelectedValue="{Binding GenreId}" AutomationProperties.Name="Género"/>
-                <CheckBox Style="{DynamicResource Switch}" VerticalAlignment="Center" Margin="0,0,10,0" IsChecked="{Binding OnlyPending}" Content="Solo con pendientes"/>
-                <Button Style="{DynamicResource BtnLink}" VerticalAlignment="Center" Content="Quitar filtros" Command="{Binding ClearFiltersCommand}"
-                        Visibility="{Binding HasFilters, Converter={StaticResource BoolToVisibility}}"/>
+                <CheckBox Style="{DynamicResource Switch}" VerticalAlignment="Center" IsChecked="{Binding OnlyPending}" Content="Solo con pendientes"/>
             </WrapPanel>
         </StackPanel>
 

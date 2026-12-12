@@ -3,6 +3,26 @@
 Cada versión sigue [SemVer](https://semver.org/lang/es/): `MAYOR.MENOR.PARCHE`. Mientras Koma esté en 0.x, cada versión menor junta
 un grupo de mejoras y cada parche solo arregla errores. El plan hasta la 1.0 está en [.docs/versiones.md](.docs/versiones.md).
 
+## [0.16.1] — 12-12-2026
+
+### Arreglos
+- **Lector dentro de Koma**: la barra vuelve a ser de una fila, con lo de siempre a la vista (cerrar, título, páginas,
+  ajuste, doble página y sentido de lectura) y lo demás en «Más» (zoom, girar, lupa, lectura continua, miniaturas,
+  marcadores, opciones y ayuda). Si la ventana es angosta, la barra se acorta sola en vez de partirse en filas.
+- Mientras se lee dentro de Koma, el menú lateral se reduce a iconos para dejarle el ancho a la página, y vuelve como
+  estaba al cerrar el lector.
+- «Flow» ahora se llama «Miniaturas».
+- **Series › Catálogo**: el desplegable de estado ya no aparece vacío (parte en «Todos los estados») y el buscador
+  tiene su ancho y su texto de ayuda.
+- **Series › Estadísticas**: las cifras de tiempo ya no se cortan.
+- **Mi Biblioteca y Listas**: la fila de filtros queda ordenada: el sentido del orden es un botón con flecha, «Solo con
+  pendientes» va al final y «Quitar filtros», junto al número de series.
+- **Ficha de un manga sin fuente**: sin etiquetas vacías, sin los botones de descarga que no aplican, sin la cifra
+  repetida de «en tu biblioteca» y sin la columna «Sin nombre» cuando ningún capítulo tiene nombre.
+- **Barra de estado**: «Procesos» y «Memoria» pasaron a Sistema › Diagnóstico, que ahora muestra cada proceso de Koma
+  con su memoria. El contrato entre procesos y el número de proceso también salieron de Acerca de › Detalles hacia ahí.
+- **Inicio**: «Sin capítulos nuevos» lleva un visto en vez de la estrella de las novedades.
+
 ## [0.16.0] — 11-12-2026
 
 ### Cambios

@@ -2,6 +2,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -17,7 +18,7 @@ namespace Koma.Reader.Views;
 /// El lector en pantalla: lo usan su ventana (<see cref="ReaderWindow"/>, un proceso por cómic) y el panel de Koma. La
 /// vista pone lo que depende de la pantalla: teclado y mando (atajos configurables, por tecla o por el carácter escrito),
 /// ratón según el modo elegido (Atrás / Adelante, botones o mitades), arrastrar, la rueda (desplaza y pasa página;
-/// Ctrl + rueda: zoom), avanzar con Espacio (desplaza y luego pasa), mover la vista y el zigzag, lupa, Go to Flow al
+/// Ctrl + rueda: zoom), avanzar con Espacio (desplaza y luego pasa), mover la vista y el zigzag, lupa, las miniaturas al
 /// llevar el ratón abajo, pantalla completa, abrir y extraer, y la columna continua con su autodesplazamiento. Todo lo
 /// demás es del ViewModel. El teclado se escucha en la ventana que lo contiene mientras está cargado; la pantalla completa
 /// y el cierre los resuelve quien lo contiene (<see cref="SetFullscreen"/>, <see cref="CloseRequested"/>).
@@ -58,6 +59,9 @@ public partial class ReaderView : UserControl
         PreviewMouseUp += OnMouseButtonUp;
         Drop += OnDrop;
         PreviewMouseMove += OnMouseMove;
+        MorePopup.CustomPopupPlacementCallback = PlaceMore;
+        // Si la barra se esconde (pantalla completa, H), su menú «Más» se va con ella.
+        Toolbar.IsVisibleChanged += (_, _) => { if (!Toolbar.IsVisible) MorePopup.IsOpen = false; };
         Stage.SizeChanged += (_, _) => UpdateViewport();
         PageHost.SizeChanged += (_, _) => UpdateViewport();
         // Si cambia el área visible (la ventana o el panel cambian de tamaño), se vuelve a ajustar la página: al recibir el
@@ -151,6 +155,7 @@ public partial class ReaderView : UserControl
     /// <summary>Al cerrarse: deja de escuchar el mando y el autodesplazamiento. El ViewModel lo libera quien lo creó.</summary>
     public void Shutdown()
     {
+        MorePopup.IsOpen = false;
         DetachWindow();
         StopRendering();
         _pad?.Dispose();
@@ -448,15 +453,15 @@ public partial class ReaderView : UserControl
         if (e.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } files) _ = _vm.OpenAsync(files[0]);
     }
 
-    /// <summary>Go to Flow se abrió por llevar el ratón abajo (y se cierra al sacarlo).</summary>
+    /// <summary>Las miniaturas se abrieron por llevar el ratón abajo (y se cierran al sacarlo).</summary>
     private bool _flowByHover;
 
     private void OnMouseMove(object sender, MouseEventArgs e)
     {
         if (_loupeVisible) UpdateLoupe();
         FlowHover(e);
-        // En pantalla completa las barras aparecen al acercarse al borde de arriba.
-        if (IsFullscreen && !_vm.ShowHelp)
+        // En pantalla completa las barras aparecen al acercarse al borde de arriba (y se quedan mientras «Más» está abierto).
+        if (IsFullscreen && !_vm.ShowHelp && !MorePopup.IsOpen)
         {
             var y = e.GetPosition(this).Y;
             var show = y < (Toolbar.IsVisible ? Toolbar.ActualHeight + 8 : 8);
@@ -466,7 +471,7 @@ public partial class ReaderView : UserControl
 
     /// <summary>
     /// El ratón en los últimos 15 px del área de lectura, en la parte
-    /// central, abre Go to Flow; al sacarlo por arriba, se cierra (salvo que se abriera con su tecla). No con la lupa.
+    /// central, abre las miniaturas; al sacarlo por arriba, se cierran (salvo que se abrieran con su tecla). No con la lupa.
     /// </summary>
     private void FlowHover(MouseEventArgs e)
     {
@@ -677,7 +682,7 @@ public partial class ReaderView : UserControl
             return;
         }
         if (e.OriginalSource is ComboBox or ComboBoxItem) return;
-        // El carrusel de Go to Flow con el foco se maneja con las flechas.
+        // El carrusel de miniaturas con el foco se maneja con las flechas.
         if (Flow.IsKeyboardFocusWithin && key is Key.Left or Key.Right or Key.Home or Key.End or Key.Enter or Key.PageUp or Key.PageDown) return;
         if (ActionFor(key, Modifiers) is not { } action) return;
         e.Handled = true;
@@ -785,7 +790,13 @@ public partial class ReaderView : UserControl
             case ReaderActions.Slower: _vm.SlowerCommand.Execute(null); break;
             case ReaderActions.Help: _vm.ToggleHelpCommand.Execute(null); break;
             case ReaderActions.Close:
-                // Primero lo que haya encima (paneles, lupa, Go to Flow, pantalla completa); luego, si así se quiere, cerrar.
+                // Primero lo que haya encima (el menú «Más», paneles, lupa, miniaturas, pantalla completa); luego, si así se
+                // quiere, cerrar.
+                if (MorePopup.IsOpen)
+                {
+                    MorePopup.IsOpen = false;
+                    break;
+                }
                 if (_vm.CloseOverlays()) break;
                 if (_loupeVisible)
                 {
@@ -924,6 +935,55 @@ public partial class ReaderView : UserControl
         }
         else _padLast = null;
         if (!_vm.AutoScrollRunning && _padScroll == 0) StopRendering();
+    }
+
+    // ------------------------------------------------------------ barra
+
+    /// <summary>
+    /// Con menos ancho que este, Cerrar y Ventana aparte quedan en su símbolo: dentro de Koma (con Ventana aparte) y en la
+    /// ventana propia. Son los anchos en que al título le quedan unos 150 px.
+    /// </summary>
+    internal const double ToolbarNarrowInKoma = 1000, ToolbarNarrow = 870;
+
+    /// <summary>Con menos ancho que este, el ajuste (Ancho, Alto, Página, 1:1) pasa al menú «Más».</summary>
+    internal const double ToolbarTight = 800;
+
+    /// <summary>La barra es de una fila: si el ancho no alcanza, se acortan los textos y después el ajuste pasa a «Más».</summary>
+    private void OnToolbarSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (!e.WidthChanged) return;
+        var narrow = _vm.CanOpenSeparately ? ToolbarNarrowInKoma : ToolbarNarrow;
+        var labels = e.NewSize.Width >= narrow ? Visibility.Visible : Visibility.Collapsed;
+        CloseText.Visibility = labels;
+        SeparateText.Visibility = labels;
+        var fits = e.NewSize.Width >= ToolbarTight;
+        FitGroup.Visibility = fits ? Visibility.Visible : Visibility.Collapsed;
+        MoreFit.Visibility = fits ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    /// <summary>Cuándo se cerró «Más»: el clic que lo cierra sobre su propio botón no debe volver a abrirlo.</summary>
+    private DateTime _moreClosed;
+
+    private void OnMoreClick(object sender, RoutedEventArgs e)
+    {
+        if ((DateTime.UtcNow - _moreClosed).TotalMilliseconds < 250) return;
+        MorePopup.IsOpen = !MorePopup.IsOpen;
+    }
+
+    private void OnMoreClosed(object? sender, EventArgs e) => _moreClosed = DateTime.UtcNow;
+
+    /// <summary>Elegir algo de «Más» lo cierra, salvo el zoom y girar, que se pulsan varias veces seguidas.</summary>
+    private void OnMoreItemClick(object sender, RoutedEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject source && MoreStay.IsAncestorOf(source)) return;
+        MorePopup.IsOpen = false;
+    }
+
+    /// <summary>«Más» se abre bajo su botón, alineado a su borde derecho (el margen es el de la sombra).</summary>
+    private CustomPopupPlacement[] PlaceMore(Size popup, Size target, Point offset)
+    {
+        var shadow = MorePanel.Margin.Right * VisualTreeHelper.GetDpi(this).DpiScaleX;
+        return [new CustomPopupPlacement(new Point(target.Width - popup.Width + shadow, target.Height - shadow + 6), PopupPrimaryAxis.Vertical)];
     }
 
     // ------------------------------------------------------------ pantalla completa

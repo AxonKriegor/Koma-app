@@ -209,7 +209,11 @@ internal sealed partial class ShellViewModel : ObservableObject
         });
 
         Groups = [.. Screens.Groups.Select(g => new NavGroupViewModel(g.ToUpperInvariant(), Sections(g), NavGroupViewModel.AreaOf(g)))];
-        navigation.Navigated += (_, e) => SyncSelection(e.Key);
+        navigation.Navigated += (_, e) =>
+        {
+            SyncSelection(e.Key);
+            IsMenuCompact = e.Key == ReaderScreen.Key;
+        };
 
         _statusTimer = new DispatcherTimer(TimeSpan.FromSeconds(2), DispatcherPriority.Background, (_, _) => RefreshStatus(), Dispatcher.CurrentDispatcher);
         _supervisor.StateChanged += (_, _) => Application.Current?.Dispatcher.InvokeAsync(RefreshStatus);
@@ -225,17 +229,18 @@ internal sealed partial class ShellViewModel : ObservableObject
 
     public string Version => $"v{KomaVersion.Current}";
 
+    /// <summary>
+    /// El menú reducido a iconos: mientras se lee dentro de Koma, para dejarle el ancho a la página. Al salir del lector
+    /// vuelve como estaba (los grupos desplegados son los mismos).
+    /// </summary>
     [ObservableProperty]
-    public partial string ProcessesText { get; private set; } = "";
+    public partial bool IsMenuCompact { get; private set; }
 
     [ObservableProperty]
     public partial bool ModulesRunning { get; private set; }
 
     [ObservableProperty]
     public partial string LibraryText { get; private set; } = "";
-
-    [ObservableProperty]
-    public partial string MemoryText { get; private set; } = "";
 
     public string ThemeToggleTooltip => _theme.IsLight ? "Cambiar a tema oscuro" : "Cambiar a tema claro";
 
@@ -366,16 +371,10 @@ internal sealed partial class ShellViewModel : ObservableObject
     [RelayCommand]
     private void GoBack() => Navigation.GoBack();
 
+    /// <summary>Lo que muestra la barra de estado. Los procesos y la memoria están en Sistema › Diagnóstico.</summary>
     public void RefreshStatus()
     {
-        var snapshots = _supervisor.GetSnapshots();
-        var running = snapshots.Count(s => s.State is ModuleState.Running or ModuleState.Starting or ModuleState.Restarting);
-        ModulesRunning = running > 0;
-        ProcessesText = running == 0 ? "1 (solo el shell)" : $"{running + 1}";
-        long memory;
-        using (var self = Process.GetCurrentProcess()) memory = self.PrivateMemorySize64;
-        memory += snapshots.Sum(s => s.MemoryBytes ?? 0);
-        MemoryText = $"{memory / (1024 * 1024)} MB";
+        ModulesRunning = _supervisor.GetSnapshots().Any(s => s.State is ModuleState.Running or ModuleState.Starting or ModuleState.Restarting);
         LibraryText = _paths.Current.Get(PathCategory.Manga);
     }
 }

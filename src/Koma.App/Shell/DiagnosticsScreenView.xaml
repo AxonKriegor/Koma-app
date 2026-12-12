@@ -58,10 +58,11 @@
 
             <Border Style="{StaticResource Card}" Margin="0,16,0,0">
                 <StackPanel>
-                    <DockPanel Margin="0,0,0,8">
+                    <DockPanel Margin="0,0,0,4">
                         <Button DockPanel.Dock="Right" Style="{StaticResource BtnLink}" Content="Ver los procesos" Command="{Binding OpenProcessesCommand}"/>
-                        <TextBlock Text="Módulos" Style="{StaticResource H2}"/>
+                        <TextBlock Text="Procesos" Style="{StaticResource H2}"/>
                     </DockPanel>
+                    <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,8" TextWrapping="Wrap" Text="{Binding ProcessSummary}"/>
                     <ItemsControl ItemsSource="{Binding Modules}" Focusable="False">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>

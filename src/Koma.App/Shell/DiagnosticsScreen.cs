@@ -38,6 +38,10 @@ internal sealed partial class DiagnosticsScreen(AppPaths paths, PathSettingsServ
     [ObservableProperty]
     public partial string LibraryText { get; private set; } = "";
 
+    /// <summary>Cuántos procesos hay, la memoria que ocupan entre todos y la versión del contrato entre procesos.</summary>
+    [ObservableProperty]
+    public partial string ProcessSummary { get; private set; } = "";
+
     public void OnNavigatedTo(object? parameter) => Refresh();
 
     public void OnNavigatedFrom() { }
@@ -56,9 +60,19 @@ internal sealed partial class DiagnosticsScreen(AppPaths paths, PathSettingsServ
                     Logs.Add(Describe(f.FullName, ProcessOf(f.Name)));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        // Los procesos: la ventana principal y un proceso por módulo, con su memoria (antes en la barra de estado y en Acerca de).
+        var snapshots = supervisor.GetSnapshots();
+        long shellMemory;
+        using (var self = Process.GetCurrentProcess()) shellMemory = self.PrivateMemorySize64;
+        var running = snapshots.Count(s => s.State is ModuleState.Running or ModuleState.Starting or ModuleState.Restarting);
+        var total = shellMemory + snapshots.Sum(s => s.MemoryBytes ?? 0);
+        ProcessSummary = $"{(running == 0 ? "1 proceso (solo la ventana principal)" : $"{running + 1} procesos")} · {Megabytes(total)} en total · " +
+                         $"contrato entre procesos v{ContractInfo.Version}";
         Modules.Clear();
-        foreach (var s in supervisor.GetSnapshots())
-            Modules.Add(new DiagnosticModule(s.DisplayName, StateText(s.State), s.LastError ?? s.Detail ?? (s.ProcessId is { } pid ? $"pid {pid}" : "")));
+        Modules.Add(new DiagnosticModule("Ventana principal", "en marcha",
+            $"pid {Environment.ProcessId} · {Megabytes(shellMemory)} · {(Environment.Is64BitProcess ? "64 bits" : "32 bits")}"));
+        foreach (var s in snapshots)
+            Modules.Add(new DiagnosticModule(s.DisplayName, StateText(s.State), s.LastError ?? s.Detail ?? ProcessText(s.ProcessId, s.MemoryBytes)));
         var current = library.Current;
         LibraryText = $"Manga: {current.Get(PathCategory.Manga)} · Listas: {current.Get(PathCategory.MangaReady)}";
     }
@@ -134,7 +148,7 @@ internal sealed partial class DiagnosticsScreen(AppPaths paths, PathSettingsServ
         sb.AppendLine(LibraryText);
         sb.AppendLine("Bases:");
         foreach (var d in Databases) sb.AppendLine(CultureInfo.InvariantCulture, $"  {d.Name}: {(d.Exists ? $"{d.Size}, {d.Modified}" : "no existe")}");
-        sb.AppendLine("Módulos:");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"Procesos: {ProcessSummary}");
         foreach (var m in Modules) sb.AppendLine(CultureInfo.InvariantCulture, $"  {m.Name}: {m.State} {m.Detail}");
         sb.AppendLine("Registros recientes:");
         foreach (var l in Logs) sb.AppendLine(CultureInfo.InvariantCulture, $"  {l.Name} ({l.Size}, {l.Modified})");
@@ -179,6 +193,16 @@ internal sealed partial class DiagnosticsScreen(AppPaths paths, PathSettingsServ
         ModuleState.Failed => "con error",
         _ => "detenido",
     };
+
+    /// <summary>«pid 1234 · 85 MB» (lo que se sepa); vacío si el módulo no tiene proceso.</summary>
+    private static string ProcessText(int? processId, long? memoryBytes) => (processId, memoryBytes) switch
+    {
+        ({ } pid, { } memory) => $"pid {pid} · {Megabytes(memory)}",
+        ({ } pid, null) => $"pid {pid}",
+        _ => "",
+    };
+
+    private static string Megabytes(long bytes) => $"{bytes / (1024 * 1024)} MB";
 
     /// <summary>«manga-20261031.log» → «proceso manga».</summary>
     private static string ProcessOf(string fileName)
